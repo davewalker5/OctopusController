@@ -4,10 +4,17 @@ from math import hypot, pi
 
 import pytest
 
-from octopus_controller.model import REACH_TOLERANCE, Arm, ArmParameters, ReachController
+from octopus_controller.model import (
+    REACH_TOLERANCE,
+    Arm,
+    ArmParameters,
+    ReachController,
+)
 
 
-@pytest.mark.parametrize("target", [(250, 100), (100, -150), (-200, 0), (0, 0), (150, 0), (360, 0)])
+@pytest.mark.parametrize(
+    "target", [(250, 100), (100, -150), (-200, 0), (0, 0), (150, 0), (360, 0)]
+)
 def test_reaches_targets(target: tuple[float, float]) -> None:
     """Reach representative targets, including inward, behind-base and full extension."""
     controller = ReachController(Arm((0, 0)), target)

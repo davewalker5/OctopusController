@@ -11,7 +11,12 @@ from octopus_controller.activity import ActivityHistory
 from octopus_controller.dialogs import ScenarioNamePrompt, ScenarioPicker
 from octopus_controller.model import ReachController
 from octopus_controller.organism import ARM_COUNT, CentralController
-from octopus_controller.scenario import DEFAULT_BODY, Scenario, load_scenario, save_scenario
+from octopus_controller.scenario import (
+    DEFAULT_BODY,
+    Scenario,
+    load_scenario,
+    save_scenario,
+)
 from octopus_controller.sensing import Environment, ObjectKind
 from octopus_controller.view import (
     CLEAR_SCENARIO_BUTTON,
@@ -58,6 +63,7 @@ class Application:
         self.scenario_directory = Path.cwd() / "scenarios"
         if not self.scenario_directory.is_dir():
             self.scenario_directory = Path.cwd()
+
         self.picker: ScenarioPicker | None = None
         self.central = CentralController(BODY_CENTRE)
         self.selected_index = 0
@@ -94,6 +100,7 @@ class Application:
         except ValueError as error:
             self.load_error = str(error)
             return
+
         self.scenario = scenario
         self.name_override = None
         self.central, self.environment = central, environment
@@ -148,14 +155,19 @@ class Application:
             }.get(event.key, 0)
             if event.key == pygame.K_END:
                 self.message_scroll = None
+
         if rows:
             pygame.font.init()
             lines = history_lines(
-                self.activity, self.history_arm, self.history_category, pygame.font.Font(None, 18)
+                self.activity,
+                self.history_arm,
+                self.history_category,
+                pygame.font.Font(None, 18),
             )
             maximum = max(0, len(lines) - HISTORY_ROWS)
             current = maximum if self.message_scroll is None else self.message_scroll
             self.message_scroll = max(0, min(maximum, current + rows))
+
         if close:
             self.history_open = False
             self.paused = self.history_was_paused
@@ -172,6 +184,7 @@ class Application:
             self.central, self.environment = self.scenario.build()
             self.camera = SceneCamera.fit(self.central)
             self.paused = True
+
         self.selected_object = None
         self.placement = None
         self.dragging_object = False
@@ -195,6 +208,7 @@ class Application:
         self.camera = SceneCamera.fit(self.central)
         for arm in self.central.arms:
             arm.idle()
+
         self.environment = Environment()
         self.activity = ActivityHistory(self.central)
         self.paused = True
@@ -219,9 +233,11 @@ class Application:
         """
         if event.type == pygame.QUIT:
             return False
+
         if self.history_open:
             self._history_event(event)
             return True
+
         if self.name_prompt is not None:
             self.name_prompt.handle_event(event)
             if self.name_prompt.cancelled:
@@ -229,7 +245,9 @@ class Application:
             elif self.name_prompt.result is not None:
                 self.name_override = self.name_prompt.result
                 self.name_prompt = None
+
             return True
+
         if self.picker is not None:
             self.picker.handle_event(event)
             if self.picker.cancelled:
@@ -238,7 +256,12 @@ class Application:
                 path = self.picker.result
                 if self.picker.saving:
                     try:
-                        save_scenario(path, self.central, self.environment, name=self.scenario_name)
+                        save_scenario(
+                            path,
+                            self.central,
+                            self.environment,
+                            name=self.scenario_name,
+                        )
                     except (OSError, ValueError) as error:
                         self.picker.error = str(error)
                         self.picker.result = None
@@ -249,7 +272,9 @@ class Application:
                 else:
                     self.picker = None
                     self.load_selected_scenario(path)
+
             return True
+
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_o and getattr(event, "mod", 0) & (
                 pygame.KMOD_CTRL | pygame.KMOD_GUI
@@ -303,7 +328,9 @@ class Application:
                 self.accumulator = 0.0
             elif event.key == pygame.K_v:
                 speeds = (1, 2, 4, 8)
-                self.playback_speed = speeds[(speeds.index(self.playback_speed) + 1) % len(speeds)]
+                self.playback_speed = speeds[
+                    (speeds.index(self.playback_speed) + 1) % len(speeds)
+                ]
             elif event.key == pygame.K_n and self.paused:
                 self.central.step(SIMULATION_STEP, self.environment)
                 self.activity.observe(self.central)
@@ -336,7 +363,9 @@ class Application:
         ):
             self.dragging = self.dragging_object = False
             self.name_prompt = ScenarioNamePrompt(self.scenario_name)
-        elif event.type == pygame.MOUSEBUTTONDOWN and MESSAGE_PANEL.collidepoint(event.pos):
+        elif event.type == pygame.MOUSEBUTTONDOWN and MESSAGE_PANEL.collidepoint(
+            event.pos
+        ):
             if event.button == 1 and HISTORY_BUTTON.collidepoint(event.pos):
                 self.history_was_paused = self.paused
                 self.paused = True
@@ -410,6 +439,7 @@ class Application:
                 return
         elif key != pygame.K_r:
             return
+
         self.central.arm(self.selected_index).reset_pose(parameters)
         self.accumulator = 0.0
 
@@ -430,7 +460,9 @@ class Application:
         # catch-up avoids a sudden jump after moving the window or a debugger pause.
         # Scale wall time, never the solver tick: hazard dwell, arbitration and
         # collision checks therefore follow exactly the same sequence at any speed.
-        self.accumulator += min(elapsed_seconds, MAXIMUM_FRAME_TIME) * self.playback_speed
+        self.accumulator += (
+            min(elapsed_seconds, MAXIMUM_FRAME_TIME) * self.playback_speed
+        )
         while self.accumulator >= SIMULATION_STEP:
             self.central.step(SIMULATION_STEP, self.environment)
             self.activity.observe(self.central)
@@ -444,7 +476,10 @@ def main(argv: list[str] | None = None) -> None:
     """
     parser = argparse.ArgumentParser(description="Distributed Octopus Controller")
     parser.add_argument(
-        "scenario", nargs="?", type=Path, help="JSON scenario to load paused; press Space to play"
+        "scenario",
+        nargs="?",
+        type=Path,
+        help="JSON scenario to load paused; press Space to play",
     )
     args = parser.parse_args(argv)
     scenario = None
@@ -453,12 +488,16 @@ def main(argv: list[str] | None = None) -> None:
             scenario = load_scenario(args.scenario)
         except ValueError as error:
             parser.error(str(error))
+
     application = Application(scenario)
     if args.scenario is not None:
         application.scenario_directory = args.scenario.resolve().parent
+
     pygame.init()
     try:
-        pygame.display.set_caption(f"Distributed Octopus Controller — {application.scenario_name}")
+        pygame.display.set_caption(
+            f"Distributed Octopus Controller — {application.scenario_name}"
+        )
         icon_path = Path(__file__).parent / "assets" / "octopus.png"
         icon = pygame.image.load(icon_path)
         pygame.display.set_icon(icon)
@@ -478,6 +517,7 @@ def main(argv: list[str] | None = None) -> None:
             for event in pygame.event.get():
                 if not application.handle_event(event):
                     running = False
+
             if running:
                 pygame.display.set_caption(
                     f"Distributed Octopus Controller — {application.scenario_name}"
@@ -507,10 +547,13 @@ def main(argv: list[str] | None = None) -> None:
                     notice = font.render(application.save_notice, True, (79, 212, 184))
                     screen.blit(notice, (WORLD.left + 16, WORLD.bottom - 28))
                     screen.set_clip(None)
+
                 if application.picker is not None:
                     application.picker.draw(screen, font)
+
                 if application.name_prompt is not None:
                     application.name_prompt.draw(screen, font)
+
                 if application.history_open:
                     draw_history(
                         screen,
@@ -521,6 +564,7 @@ def main(argv: list[str] | None = None) -> None:
                         application.history_category,
                         application.message_scroll,
                     )
+
                 pygame.display.flip()
     finally:
         # Release SDL resources even if an input or drawing error is raised.

@@ -60,10 +60,18 @@ def snapshot(central, environment):
         "seconds": central.simulation_seconds,
         "count": central.capture_count,
         "reports": [
-            [r.arm_index, r.object_id, r.simulation_seconds] for r in central.capture_reports
+            [r.arm_index, r.object_id, r.simulation_seconds]
+            for r in central.capture_reports
         ],
         "objects": [
-            [o.identifier, list(o.centre), o.kind.value, o.radius, o.severity, o.detection_range]
+            [
+                o.identifier,
+                list(o.centre),
+                o.kind.value,
+                o.radius,
+                o.severity,
+                o.detection_range,
+            ]
             for o in environment.objects
         ],
         "arms": [
@@ -88,7 +96,8 @@ def snapshot(central, environment):
                 if a.grip is None
                 else [a.grip.object_id, a.grip.segment_index, a.grip.offset],
                 "contacts": [
-                    [c.segment_index, c.object_id, c.kind.value, c.position] for c in a.contacts
+                    [c.segment_index, c.object_id, c.kind.value, c.position]
+                    for c in a.contacts
                 ],
                 "requests": [[r.start, r.heading] for r in a.controller._requests],
             }
@@ -108,7 +117,8 @@ def trace(name):
             arm.idle()
         for arm in central.arms[:2]:
             arm.controller = ReachController(
-                Arm((400, 460), ArmParameters(segment_count=4, segment_length=12)), (440, 470)
+                Arm((400, 460), ArmParameters(segment_count=4, segment_length=12)),
+                (440, 470),
             )
             arm.active = True
         environment.add(central.arm(0).controller.arm.points[1], ObjectKind.FOOD, 4)
@@ -145,7 +155,9 @@ def geometry_cases():
     food.add(arm.points[1], ObjectKind.FOOD, 2)
     grip = Grip.attach(food.objects[0], 1, arm.points)
     return {
-        "wrap": [wrap_angle(v) for v in (-100, -3.141592653589793, 0, 3.141592653589793, 100)],
+        "wrap": [
+            wrap_angle(v) for v in (-100, -3.141592653589793, 0, 3.141592653589793, 100)
+        ],
         "steer": [
             steer_around_obstacles((0, 0), goal, 10, obstacles)
             for goal in ((0, 0), (30, 10), (-20, 0))
@@ -179,7 +191,11 @@ if len(sys.argv) > 1 and sys.argv[1] == "validate":
             scenario = parse_scenario(json.loads(text, object_pairs_hook=_unique_keys))
             central, environment = scenario.build()
             results.append(
-                {"valid": True, "name": scenario.name, "snapshot": snapshot(central, environment)}
+                {
+                    "valid": True,
+                    "name": scenario.name,
+                    "snapshot": snapshot(central, environment),
+                }
             )
         except ValueError, OverflowError, TypeError:
             results.append({"valid": False})

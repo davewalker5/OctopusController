@@ -50,6 +50,7 @@ class EscalationPolicy:
         # prevent immediate exposure promotion or clearance in the same tick.
         if not 0 < self.report_severity < self.withdrawal_severity <= 1:
             raise ValueError("Require 0 < report_severity < withdrawal_severity <= 1")
+
         if self.exposure_seconds <= 0 or self.clear_seconds <= 0:
             raise ValueError("Escalation durations must be positive")
 
@@ -115,10 +116,19 @@ class HazardSignaller:
 
         :return: Withdrawal requested, Reported, Local only or None as display text.
         """
-        priorities = [e.reported.priority for e in self._episodes.values() if e.reported]
+        priorities = [
+            e.reported.priority for e in self._episodes.values() if e.reported
+        ]
         if 100 in priorities:
             return "Withdrawal requested"
-        return "Reported" if priorities else "Local only" if self.detected_count else "None"
+
+        return (
+            "Reported"
+            if priorities
+            else "Local only"
+            if self.detected_count
+            else "None"
+        )
 
     def update(
         self, points: list[Point], objects: tuple[WorldObject, ...], seconds: float
@@ -163,7 +173,9 @@ class HazardSignaller:
             # Exposure instead requires strict centreline penetration of the
             # actual region. Several exposed links still accrue just one tick
             # of exposure time for this hazard, not a sum over all those links.
-            count = sum(d <= obj.radius + obj.detection_range + SENSOR_RADIUS for d in distances)
+            count = sum(
+                d <= obj.radius + obj.detection_range + SENSOR_RADIUS for d in distances
+            )
             if count:
                 observations[obj.identifier] = (obj, count, min(distances) < obj.radius)
 
@@ -209,8 +221,15 @@ class HazardSignaller:
             ):
                 if critical_upgrade:
                     reason = "Critical severity"
+
                 episode.reported = HazardSignal(
-                    identifier, obj.centre, obj.severity, priority, count, episode.exposure, reason
+                    identifier,
+                    obj.centre,
+                    obj.severity,
+                    priority,
+                    count,
+                    episode.exposure,
+                    reason,
                 )
                 messages.append(episode.reported)
 
@@ -220,6 +239,7 @@ class HazardSignaller:
         for identifier, episode in list(self._episodes.items()):
             if identifier in observations:
                 continue
+
             episode.exposure = 0.0
             episode.quiet += seconds
             if episode.quiet + 1e-12 >= self.policy.clear_seconds:
@@ -227,11 +247,14 @@ class HazardSignaller:
                 # never knew about. Preserve the old observation rather than
                 # inventing a new position for a hazard no longer sensed.
                 if episode.reported:
-                    messages.append(replace(episode.reported, priority=0, reason="Clear"))
+                    messages.append(
+                        replace(episode.reported, priority=0, reason="Clear")
+                    )
 
                 # Forgetting the episode rearms reporting for a future encounter
                 # with the same stable object identity.
                 del self._episodes[identifier]
+
         return tuple(messages)
 
 
@@ -305,10 +328,16 @@ class PriorityReceiver:
         # Keep UI history and configured logs on the same path. Do not configure
         # handlers here: the embedding application chooses destinations and level.
         self.messages.append(message)
-        logging.getLogger(__name__).info("%.3fs %s", message.simulation_seconds, message.text)
+        logging.getLogger(__name__).info(
+            "%.3fs %s", message.simulation_seconds, message.text
+        )
 
     def receive(
-        self, arm_index: int, signals: tuple[HazardSignal, ...], seconds: float, holding: bool
+        self,
+        arm_index: int,
+        signals: tuple[HazardSignal, ...],
+        seconds: float,
+        holding: bool,
     ) -> bool:
         """Accept local messages and return a broad command, never a movement plan.
 
@@ -339,6 +368,7 @@ class PriorityReceiver:
                 self.known[key] = report
                 self.report_count += 1
                 self.escalation_count += signal.priority == 100
+
             label = (
                 "CLEAR"
                 if signal.priority == 0
@@ -346,12 +376,15 @@ class PriorityReceiver:
             )
             self._record(
                 PriorityMessage(
-                    seconds, f"Arm {arm_index + 1} -> Central: H{signal.object_id} {label}"
+                    seconds,
+                    f"Arm {arm_index + 1} -> Central: H{signal.object_id} {label}",
                 )
             )
             if signal.priority == 50:
                 self._record(
-                    PriorityMessage(seconds, f"Central -> Arm {arm_index + 1}: continue locally")
+                    PriorityMessage(
+                        seconds, f"Central -> Arm {arm_index + 1}: continue locally"
+                    )
                 )
 
         # Decide after the entire batch: one arm with two high-priority hazards
@@ -369,5 +402,8 @@ class PriorityReceiver:
                 if after
                 else "resume assignment"
             )
-            self._record(PriorityMessage(seconds, f"Central -> Arm {arm_index + 1}: {action}"))
+            self._record(
+                PriorityMessage(seconds, f"Central -> Arm {arm_index + 1}: {action}")
+            )
+
         return after

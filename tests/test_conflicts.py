@@ -24,9 +24,13 @@ def test_priorities_and_stable_resource_claims() -> None:
     count = resolver.conflict_count
     resolver.resolve((task, task), set(), False, 0.3)
     assert resolver.conflict_count == count
-    decisions = resolver.resolve((replace(task, held_object=1), task), set(), False, 0.4)
+    decisions = resolver.resolve(
+        (replace(task, held_object=1), task), set(), False, 0.4
+    )
     assert [d.action for d in decisions] == ["Maintain grip", "Yield"]
-    decisions = resolver.resolve((replace(task, avoiding=True), task), set(), False, 0.5)
+    decisions = resolver.resolve(
+        (replace(task, avoiding=True), task), set(), False, 0.5
+    )
     assert [d.action for d in decisions] == ["Avoid hazard", "Reach"]
     assert decisions[0].priority == 80
     decisions = resolver.resolve((task, task), {1}, False, 0.6)
@@ -43,7 +47,9 @@ def test_target_changes_and_clearance_release_reservations() -> None:
     decisions = resolver.resolve((first, first), set(), False, 0.2)
     assert decisions[0].action == "Reach"
     assert decisions[1].action == "Yield"
-    decisions = resolver.resolve((replace(first, active=False), first), set(), False, 0.3)
+    decisions = resolver.resolve(
+        (replace(first, active=False), first), set(), False, 0.3
+    )
     assert decisions[1].action == "Reach"
     assert decisions[1].conflict == ""
     assert resolver.events[-1].decision.conflict == ""
@@ -54,16 +60,23 @@ def test_coordinate_tolerance_and_distinct_food_identity() -> None:
     resolver = ConflictResolver()
     first = ArmIntent(True, (0, 0))
     assert (
-        resolver.resolve((first, replace(first, target=(2, 0))), set(), False, 0)[1].action
+        resolver.resolve((first, replace(first, target=(2, 0))), set(), False, 0)[
+            1
+        ].action
         == "Yield"
     )
     assert (
-        resolver.resolve((first, replace(first, target=(2.001, 0))), set(), False, 1)[1].action
+        resolver.resolve((first, replace(first, target=(2.001, 0))), set(), False, 1)[
+            1
+        ].action
         == "Reach"
     )
     assert (
         resolver.resolve(
-            (replace(first, goal_object=1), replace(first, goal_object=2)), set(), False, 2
+            (replace(first, goal_object=1), replace(first, goal_object=2)),
+            set(),
+            False,
+            2,
         )[1].action
         == "Reach"
     )
@@ -85,14 +98,17 @@ def test_critical_report_upgrade_releases_remote_carry_once() -> None:
     central, environment = held_scene()
     owner, reporter = central.arm(0), central.arm(4)
     owner.assign_reach((300, 250))
-    hazard = environment.add(reporter.controller.arm.points[3], ObjectKind.HAZARD, severity=0.9)
+    hazard = environment.add(
+        reporter.controller.arm.points[3], ObjectKind.HAZARD, severity=0.9
+    )
     central.step(1 / 120, environment)
     assert owner.grip is not None
     assert not owner.withdrawal_requested
     before = environment.objects[0].centre
     # Replace the immutable hazard record without changing its identity.
     objects = tuple(
-        replace(o, severity=1) if o.identifier == hazard else o for o in environment.objects
+        replace(o, severity=1) if o.identifier == hazard else o
+        for o in environment.objects
     )
     central.update(1 / 120, objects)
     assert owner.grip is None
@@ -132,7 +148,9 @@ def test_named_food_beats_incidental_contact_without_interrupting_dwell() -> Non
         central.step(1 / 120, environment)
     assert arm.grip is not None and arm.grip.object_id == goal
     assert central.capture_count == 1
-    assert any(e.decision.conflict == "Discovery versus task" for e in central.conflicts.events)
+    assert any(
+        e.decision.conflict == "Discovery versus task" for e in central.conflicts.events
+    )
 
 
 def test_competing_arms_wait_then_resume_their_original_goal() -> None:
@@ -189,7 +207,9 @@ def test_invalid_conflict_settings(settings: dict) -> None:
 
 def test_focus_save_preserves_resource_and_fixed_coordinate(tmp_path: Path) -> None:
     """Save/load keeps task identity without following a moved food destination."""
-    central, environment = load_scenario(Path("scenarios/discovery-vs-task.json")).build()
+    central, environment = load_scenario(
+        Path("scenarios/discovery-vs-task.json")
+    ).build()
     arm = central.arm(2)
     target = arm.controller.target
     environment.move(arm.goal_object, (500, 200))
@@ -212,6 +232,9 @@ def test_local_avoidance_redirects_a_carry_without_transferring_ownership() -> N
     assert decisions[1].priority == 80
     assert decisions[0].winner == 1
     decisions = resolver.resolve(
-        (task, replace(task, active=False, held_object=1, avoiding=True)), set(), False, 0.2
+        (task, replace(task, active=False, held_object=1, avoiding=True)),
+        set(),
+        False,
+        0.2,
     )
     assert [d.action for d in decisions] == ["Yield", "Maintain grip"]

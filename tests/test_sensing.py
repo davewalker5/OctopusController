@@ -5,7 +5,12 @@ from math import hypot
 import pytest
 
 from octopus_controller.organism import ArmState, CentralController
-from octopus_controller.sensing import Environment, ObjectKind, WorldObject, detect_contacts
+from octopus_controller.sensing import (
+    Environment,
+    ObjectKind,
+    WorldObject,
+    detect_contacts,
+)
 
 
 @pytest.mark.parametrize(

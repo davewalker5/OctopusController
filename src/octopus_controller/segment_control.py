@@ -63,7 +63,9 @@ def request_start(
         # Without this check, neighbours can keep asking for an impossible fold,
         # leaving the visible arm pressed against its limit indefinitely.
         difference = wrap_angle(direction - neighbour_heading)
-        direction = neighbour_heading + max(-maximum_bend, min(maximum_bend, difference))
+        direction = neighbour_heading + max(
+            -maximum_bend, min(maximum_bend, difference)
+        )
 
     # Walk one segment length backwards from the requested endpoint. This is
     # where our attachment would need to be for that endpoint to be achievable.

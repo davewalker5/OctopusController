@@ -30,7 +30,9 @@ def test_demo_recoils_resumes_and_keeps_goal():
     hazard = environment.objects[-1]
     states = []
     recoil_gaps = []
-    initial_other_poses = [a.controller.arm.points for a in central.arms if a is not arm]
+    initial_other_poses = [
+        a.controller.arm.points for a in central.arms if a is not arm
+    ]
     for _ in range(1200):
         central.step(1 / 120, environment)
         states.append(arm.controller.status)
@@ -44,7 +46,9 @@ def test_demo_recoils_resumes_and_keeps_goal():
     assert arm.controller.target == target
     assert arm.controller.hazard.encounters == 1
     assert arm.controller.hazard.exposure_seconds == 0
-    assert initial_other_poses == [a.controller.arm.points for a in central.arms if a is not arm]
+    assert initial_other_poses == [
+        a.controller.arm.points for a in central.arms if a is not arm
+    ]
 
 
 def test_obstacle_comparison_does_not_recoil():
@@ -202,7 +206,9 @@ def test_reef_arm_three_escapes_without_crossing_solid_obstacles():
     for _ in range(1200):
         before = arm.angles.copy()
         central.step(1 / 120, environment)
-        assert safe_motion(arm.base, before, arm.angles, arm.parameters.segment_length, obstacles)
+        assert safe_motion(
+            arm.base, before, arm.angles, arm.parameters.segment_length, obstacles
+        )
         changes = [new - old for old, new in zip(before, arm.angles)]
         changes[0] = wrap_angle(changes[0])
         assert max(map(abs, changes)) <= arm.parameters.turning_speed / 120 + 1e-12

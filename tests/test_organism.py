@@ -5,7 +5,12 @@ from math import hypot, pi
 import pytest
 
 from octopus_controller.model import Arm, ArmParameters
-from octopus_controller.organism import ARM_COUNT, BODY_RADIUS, ArmState, CentralController
+from octopus_controller.organism import (
+    ARM_COUNT,
+    BODY_RADIUS,
+    ArmState,
+    CentralController,
+)
 
 
 def test_eight_separate_radial_arms_reach_together() -> None:
@@ -37,7 +42,9 @@ def test_other_arms_follow_identical_paths_when_one_assignment_changes() -> None
                     changed.arm(index).controller.arm.points
                     == reference.arm(index).controller.arm.points
                 )
-    assert changed.arm(3).controller.arm.points != reference.arm(3).controller.arm.points
+    assert (
+        changed.arm(3).controller.arm.points != reference.arm(3).controller.arm.points
+    )
 
 
 def test_idle_holds_pose_and_resumes_without_reset() -> None:
