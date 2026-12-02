@@ -35,4 +35,6 @@ jobs:
         run: python -m pytest
 
       - name: Run Explorer tests
+        env:
+          PYTHON: python
         run: npm test
