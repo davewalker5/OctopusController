@@ -4,7 +4,11 @@ from math import hypot, pi
 
 import pytest
 
-from octopus_controller.avoidance import ARM_CLEARANCE, safe_motion, steer_around_obstacles
+from octopus_controller.avoidance import (
+    ARM_CLEARANCE,
+    safe_motion,
+    steer_around_obstacles,
+)
 from octopus_controller.geometry import closest_point
 from octopus_controller.model import Arm, ReachController
 from octopus_controller.organism import ArmState, CentralController
@@ -22,11 +26,15 @@ def clearance(arm: Arm, obstacle: WorldObject) -> float:
     points = arm.points
     for start, end in zip(points, points[1:]):
         point = closest_point(start, end, obstacle.centre)
-        distances.append(hypot(point[0] - obstacle.centre[0], point[1] - obstacle.centre[1]))
+        distances.append(
+            hypot(point[0] - obstacle.centre[0], point[1] - obstacle.centre[1])
+        )
     return min(distances) - obstacle.radius
 
 
-@pytest.mark.parametrize("position,target", [((90, 60), (150, 0)), ((90, 100), (150, 0))])
+@pytest.mark.parametrize(
+    "position,target", [((90, 60), (150, 0)), ((90, 100), (150, 0))]
+)
 def test_local_detour_reaches_without_crossing_obstacle(
     position: tuple[float, float], target: tuple[float, float]
 ) -> None:
@@ -101,7 +109,9 @@ def test_dragged_overlap_never_teleports_or_worsens() -> None:
     assert controller.target == (250, -30)
 
 
-def test_all_obstacles_are_checked_even_when_one_steering_boundary_is_selected() -> None:
+def test_all_obstacles_are_checked_even_when_one_steering_boundary_is_selected() -> (
+    None
+):
     """A safe turn with respect to one circle may still be blocked by another."""
     clear = WorldObject(1, (100, 100), ObjectKind.OBSTACLE, 1)
     crossing = WorldObject(2, (-10, 0), ObjectKind.OBSTACLE, 1)
@@ -112,7 +122,10 @@ def test_all_obstacles_are_checked_even_when_one_steering_boundary_is_selected()
 def test_distant_obstacle_does_not_change_local_request() -> None:
     """The steering rule has a finite neighbourhood rather than a global path search."""
     obstacle = WorldObject(1, (500, 0), ObjectKind.OBSTACLE, 20)
-    assert steer_around_obstacles((0, 0), (1000, 0), 18, (obstacle,)) == ((1000, 0), False)
+    assert steer_around_obstacles((0, 0), (1000, 0), 18, (obstacle,)) == (
+        (1000, 0),
+        False,
+    )
 
 
 def test_blocked_arm_does_not_interrupt_other_arms() -> None:
@@ -128,5 +141,6 @@ def test_blocked_arm_does_not_interrupt_other_arms() -> None:
     assert central.arm(0).controller.target == target
     for index in range(1, 8):
         assert (
-            central.arm(index).controller.arm.points == reference.arm(index).controller.arm.points
+            central.arm(index).controller.arm.points
+            == reference.arm(index).controller.arm.points
         )

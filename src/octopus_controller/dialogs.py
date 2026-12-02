@@ -35,11 +35,16 @@ class ScenarioPicker:
     def browse(self, directory: Path) -> None:
         """Replace the listing only after a directory can be read successfully."""
         try:
-            entries = [p for p in directory.iterdir() if p.is_dir() or p.suffix.lower() == ".json"]
+            entries = [
+                p
+                for p in directory.iterdir()
+                if p.is_dir() or p.suffix.lower() == ".json"
+            ]
             entries.sort(key=lambda p: (not p.is_dir(), p.name.casefold()))
         except OSError as error:
             self.error = str(error)
             return
+
         self.directory = directory
         self.entries = entries
         self.path_text = str(directory)
@@ -59,12 +64,14 @@ class ScenarioPicker:
             path = self.entries[self.selected]
         else:
             return
+
         try:
             if path.is_dir():
                 self.browse(path)
             elif self.saving:
                 if path.suffix.lower() != ".json":
                     path = path.with_name(path.name + ".json")
+
                 if path.exists():
                     self.error = "A file with that name exists. Choose a new filename."
                 elif not path.parent.is_dir():
@@ -139,7 +146,10 @@ class ScenarioPicker:
         screen.blit(shade, (0, 0))
         pygame.draw.rect(screen, (22, 37, 51), PANEL, border_radius=10)
         screen.blit(
-            font.render("Save scenario" if self.saving else "Load scenario", True, text), (220, 118)
+            font.render(
+                "Save scenario" if self.saving else "Load scenario", True, text
+            ),
+            (220, 118),
         )
 
         def label(value: str, rect: pygame.Rect, colour=text, tail=False) -> None:
@@ -155,6 +165,7 @@ class ScenarioPicker:
         label(self.path_text, PATH_FIELD.inflate(-12, 0), tail=True)
         if self.path_focus and self.select_all:
             pygame.draw.line(screen, accent, (226, 178), (894, 178), 2)
+
         for rect, title in [
             (UP_BUTTON, "Up"),
             (HOME_BUTTON, "Home"),
@@ -163,15 +174,26 @@ class ScenarioPicker:
         ]:
             pygame.draw.rect(screen, (39, 61, 77), rect, border_radius=4)
             label(title, rect.inflate(-16, 0))
-        for row, path in enumerate(self.entries[self.offset : self.offset + VISIBLE_ROWS]):
+
+        for row, path in enumerate(
+            self.entries[self.offset : self.offset + VISIBLE_ROWS]
+        ):
             rect = pygame.Rect(
-                FILE_LIST.left, FILE_LIST.top + row * ROW_HEIGHT, FILE_LIST.width, ROW_HEIGHT
+                FILE_LIST.left,
+                FILE_LIST.top + row * ROW_HEIGHT,
+                FILE_LIST.width,
+                ROW_HEIGHT,
             )
             if self.offset + row == self.selected:
                 pygame.draw.rect(screen, (39, 61, 77), rect)
-            label(("[Folder] " if path.is_dir() else "") + path.name, rect.inflate(-8, 0))
+
+            label(
+                ("[Folder] " if path.is_dir() else "") + path.name, rect.inflate(-8, 0)
+            )
+
         if not self.entries:
             label("No JSON files or folders here.", FILE_LIST, muted)
+
         label(
             f"{len(self.entries)} items · Scroll or use arrow keys · Enter to open",
             pygame.Rect(220, 575, 680, 26),
@@ -217,6 +239,7 @@ class ScenarioNamePrompt:
         if event.type == pygame.TEXTINPUT:
             if self.select_all:
                 self.text, self.cursor = "", 0
+
             self.text = self.text[: self.cursor] + event.text + self.text[self.cursor :]
             self.cursor += len(event.text)
             self.select_all = False
@@ -238,8 +261,14 @@ class ScenarioNamePrompt:
                     self.cursor -= 1
                 elif event.key == pygame.K_DELETE:
                     self.text = self.text[: self.cursor] + self.text[self.cursor + 1 :]
+
                 self.select_all = False
-            elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_HOME, pygame.K_END):
+            elif event.key in (
+                pygame.K_LEFT,
+                pygame.K_RIGHT,
+                pygame.K_HOME,
+                pygame.K_END,
+            ):
                 if event.key == pygame.K_HOME:
                     self.cursor = 0
                 elif event.key == pygame.K_END:
@@ -248,9 +277,11 @@ class ScenarioNamePrompt:
                     self.cursor = max(
                         0,
                         min(
-                            len(self.text), self.cursor + (1 if event.key == pygame.K_RIGHT else -1)
+                            len(self.text),
+                            self.cursor + (1 if event.key == pygame.K_RIGHT else -1),
                         ),
                     )
+
                 self.select_all = False
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if self.cancel_button.collidepoint(event.pos):
@@ -275,8 +306,11 @@ class ScenarioNamePrompt:
         x = self.field.left + 8 - max(0, caret_width - self.field.width + 20)
         if self.select_all:
             pygame.draw.rect(
-                screen, (55, 95, 110), (x, self.field.top + 6, font.size(self.text)[0], 24)
+                screen,
+                (55, 95, 110),
+                (x, self.field.top + 6, font.size(self.text)[0], 24),
             )
+
         screen.blit(font.render(self.text, True, text), (x, self.field.top + 8))
         pygame.draw.line(
             screen,
@@ -286,9 +320,13 @@ class ScenarioNamePrompt:
         )
         screen.set_clip(None)
         screen.blit(
-            font.render(self.error or "Enter to rename · Esc to cancel", True, text), (260, 364)
+            font.render(self.error or "Enter to rename · Esc to cancel", True, text),
+            (260, 364),
         )
-        for rect, label in [(self.cancel_button, "Cancel"), (self.rename_button, "Rename")]:
+        for rect, label in [
+            (self.cancel_button, "Cancel"),
+            (self.rename_button, "Rename"),
+        ]:
             pygame.draw.rect(screen, (39, 61, 77), rect, border_radius=4)
             rendered = font.render(label, True, text)
             screen.blit(rendered, rendered.get_rect(center=rect.center))

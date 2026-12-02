@@ -13,7 +13,9 @@ def make_reaching_application():
     def build():
         application = Application()
         application.central = CentralController(BODY_CENTRE)
-        application.environment.add(application.central.arm(0).controller.target, ObjectKind.FOOD)
+        application.environment.add(
+            application.central.arm(0).controller.target, ObjectKind.FOOD
+        )
         base = application.central.arm(2).controller.arm.base
         application.central.assign_reach(2, (base[0] + 100, base[1]))
         application.environment.add((base[0] + 60, base[1] + 67), ObjectKind.OBSTACLE)

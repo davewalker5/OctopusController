@@ -17,14 +17,24 @@ from octopus_controller.conflicts import (
     ConflictPolicy,
     ConflictResolver,
 )
-from octopus_controller.escalation import EscalationPolicy, HazardSignaller, PriorityReceiver
+from octopus_controller.escalation import (
+    EscalationPolicy,
+    HazardSignaller,
+    PriorityReceiver,
+)
 from octopus_controller.grasping import (
     CARRY_TOLERANCE,
     GRASP_CONTACT_SECONDS,
     Grip,
     grasp_candidate,
 )
-from octopus_controller.model import Arm, ArmParameters, Point, ReachController, validate_point
+from octopus_controller.model import (
+    Arm,
+    ArmParameters,
+    Point,
+    ReachController,
+    validate_point,
+)
 from octopus_controller.sensing import (
     Contact,
     Environment,
@@ -89,7 +99,9 @@ class ControlledArm:
         self.ignored_food: set[int] = set()
         self.withdrawal_requested = False
         self.initial_heading = heading
-        self.controller = ReachController(Arm(base, DEFAULT_PARAMETERS, heading), target)
+        self.controller = ReachController(
+            Arm(base, DEFAULT_PARAMETERS, heading), target
+        )
         self.active = True
         self.contacts: tuple[Contact, ...] = ()
         self.grip: Grip | None = None
@@ -106,27 +118,43 @@ class ControlledArm:
         if self.withdrawal_requested:
             if self.grip is not None:
                 return ArmState.ALERT_HOLD
-            return ArmState.WITHDRAWAL_BLOCKED if self.controller.blocked else ArmState.WITHDRAWING
+
+            return (
+                ArmState.WITHDRAWAL_BLOCKED
+                if self.controller.blocked
+                else ArmState.WITHDRAWING
+            )
+
         if self.yielding:
             return ArmState.YIELDING
+
         if self.active and self.controller.blocked:
             return ArmState.BLOCKED
+
         if self.active and self.controller.hazard.state != "Reaching":
             return ArmState(self.controller.hazard.state)
+
         if self.active and self.controller.avoiding:
             return ArmState.AVOIDING
+
         if self.grip is not None:
             if not self.active:
                 return ArmState.HOLDING
+
             return ArmState.RETRACTING if self.retracting else ArmState.CARRYING
+
         if self._candidate is not None:
             return ArmState.GRASPING
+
         if self.contacts:
             return ArmState.CONTACT
+
         if not self.active:
             return ArmState.IDLE
+
         if self.controller.status == "Reached":
             return ArmState.REACHED
+
         return ArmState.REACHING
 
     def request_withdrawal(self, requested: bool) -> None:
@@ -166,6 +194,7 @@ class ControlledArm:
         existing = {obj.identifier for obj in objects}
         if self.goal_object not in existing:
             self.goal_object = None
+
         self.ignored_food = {
             contact.object_id
             for contact in self.contacts
@@ -195,12 +224,14 @@ class ControlledArm:
             # A carry destination is meaningless once the payload is released.
             # Leave this arm idle after retreat, preventing automatic recapture.
             self.release()
+
         self.decision = decision
         self.yielding = decision.action == "Yield"
         self.request_withdrawal(decision.action == "Withdraw")
         if self.yielding:
             self._candidate = None
             self._contact_seconds = 0.0
+
         return released
 
     def assign_reach(self, target: Point, goal_object: int | None = None) -> None:
@@ -211,8 +242,11 @@ class ControlledArm:
         :raises ValueError: If target coordinates or the optional food identity are invalid.
         """
         validate_point(target)
-        if goal_object is not None and (type(goal_object) is not int or goal_object < 1):
+        if goal_object is not None and (
+            type(goal_object) is not int or goal_object < 1
+        ):
             raise ValueError("Food goal must be a positive object identity")
+
         self.goal_object = goal_object
         self.ignored_food.clear()
         self.yielding = False
@@ -221,6 +255,7 @@ class ControlledArm:
             self.retracting = False
         else:
             self.controller.set_target(target)
+
         self.controller.blocked = False
         self.controller.avoiding = False
         self._candidate = None
@@ -268,11 +303,14 @@ class ControlledArm:
         # clears contact on the next refresh. Several segments may feel the same
         # object, and one segment may feel several overlapping objects at once.
         if self.grip is not None:
-            obj = next((obj for obj in objects if obj.identifier == self.grip.object_id), None)
+            obj = next(
+                (obj for obj in objects if obj.identifier == self.grip.object_id), None
+            )
             expected = self.grip.centre(self.controller.arm.points)
             if (
                 obj is None
-                or hypot(obj.centre[0] - expected[0], obj.centre[1] - expected[1]) > 1e-6
+                or hypot(obj.centre[0] - expected[0], obj.centre[1] - expected[1])
+                > 1e-6
             ):
                 # A scene edit may delete or drag the object while paused. Drop
                 # that attachment instead of resurrecting or snapping it back.
@@ -288,7 +326,9 @@ class ControlledArm:
             self._candidate = None
             self._contact_seconds = 0.0
 
-    def update(self, elapsed_seconds: float, objects: tuple[WorldObject, ...] = ()) -> None:
+    def update(
+        self, elapsed_seconds: float, objects: tuple[WorldObject, ...] = ()
+    ) -> None:
         """Advance local movement for an assignment or an unladen withdrawal request.
 
         :param elapsed_seconds: Finite non-negative simulation duration in seconds.
@@ -297,6 +337,7 @@ class ControlledArm:
         """
         if not isfinite(elapsed_seconds) or elapsed_seconds < 0:
             raise ValueError("Elapsed seconds must be finite and non-negative")
+
         if (
             (self.active or self.withdrawal_requested)
             and not self.yielding
@@ -323,6 +364,7 @@ class ControlledArm:
         """Carry a held object towards a point just outside this arm's attachment."""
         if self.grip is None:
             return
+
         base = self.controller.arm.base
         self.assign_reach(
             (
@@ -354,12 +396,15 @@ class ControlledArm:
         if self.withdrawal_requested or self.yielding:
             self.update(elapsed_seconds, objects)
             return None
+
         if self.grip is not None:
             self._carry(elapsed_seconds, environment)
             return None
 
         hazard = self.controller.hazard
-        aversive = hazard.state != "Reaching" or hazard.nearby(self.controller.arm.points, objects)
+        aversive = hazard.state != "Reaching" or hazard.nearby(
+            self.controller.arm.points, objects
+        )
         candidate = (
             grasp_candidate(self.contacts, unavailable | self.ignored_food)
             if self.active and not aversive
@@ -399,7 +444,10 @@ class ControlledArm:
         if grip is None:
             return
 
-        obj = next((obj for obj in environment.objects if obj.identifier == grip.object_id), None)
+        obj = next(
+            (obj for obj in environment.objects if obj.identifier == grip.object_id),
+            None,
+        )
         if obj is None:
             self.release()
             return
@@ -409,7 +457,10 @@ class ControlledArm:
 
         points = self.controller.arm.points
         centre = grip.centre(points)
-        if hypot(centre[0] - self.carry_goal[0], centre[1] - self.carry_goal[1]) <= CARRY_TOLERANCE:
+        if (
+            hypot(centre[0] - self.carry_goal[0], centre[1] - self.carry_goal[1])
+            <= CARRY_TOLERANCE
+        ):
             self.active = False
             self.controller.blocked = self.controller.avoiding = False
             return
@@ -419,7 +470,10 @@ class ControlledArm:
         # to the requested destination. No joint angles are centrally prescribed.
         tip = points[-1]
         self.controller.set_target(
-            (self.carry_goal[0] + tip[0] - centre[0], self.carry_goal[1] + tip[1] - centre[1])
+            (
+                self.carry_goal[0] + tip[0] - centre[0],
+                self.carry_goal[1] + tip[1] - centre[1],
+            )
         )
         arm = self.controller.arm
         before = arm.angles.copy()
@@ -438,6 +492,7 @@ class ControlledArm:
             # payload hits an obstacle. Neighbour requests can still evolve.
             arm.angles = before
             self.controller.blocked = True
+
         self.sense(environment.objects)
 
 
@@ -494,12 +549,17 @@ class CentralController:
                 base[1] + DEFAULT_TARGET_DISTANCE * sin(heading - 0.3),
             )
             arms.append(ControlledArm(base, heading, target, policy, conflicts))
+
         self.arms = tuple(arms)
 
     @property
     def goal(self) -> str:
         """Describe critical broadcast retreat separately from per-arm withdrawal."""
-        return "Withdraw all arms" if self.conflicts.whole_withdrawal else self.priority.goal
+        return (
+            "Withdraw all arms"
+            if self.conflicts.whole_withdrawal
+            else self.priority.goal
+        )
 
     def arm(self, index: int) -> ControlledArm:
         """Return one numbered arm, rejecting invalid or negative indices.
@@ -510,6 +570,7 @@ class CentralController:
         """
         if type(index) is not int or not 0 <= index < ARM_COUNT:
             raise ValueError("Arm index must be an integer between 0 and 7")
+
         return self.arms[index]
 
     def assign_reach(self, index: int, target: Point) -> None:
@@ -529,7 +590,9 @@ class CentralController:
         """
         self.arm(index).idle()
 
-    def update(self, elapsed_seconds: float, objects: tuple[WorldObject, ...] = ()) -> None:
+    def update(
+        self, elapsed_seconds: float, objects: tuple[WorldObject, ...] = ()
+    ) -> None:
         """Advance reaching, sensing and priority time without manipulating objects.
 
         Use step with an Environment for the full grasp/carry lifecycle. A snapshot
@@ -541,14 +604,18 @@ class CentralController:
         """
         if not isfinite(elapsed_seconds) or elapsed_seconds < 0:
             raise ValueError("Elapsed seconds must be finite and non-negative")
+
         if elapsed_seconds == 0:
             return
+
         self.simulation_seconds += elapsed_seconds
         self._signal_priorities(elapsed_seconds, objects)
         for arm in self.arms:
             arm.update(elapsed_seconds, objects)
 
-    def _signal_priorities(self, elapsed_seconds: float, objects: tuple[WorldObject, ...]) -> None:
+    def _signal_priorities(
+        self, elapsed_seconds: float, objects: tuple[WorldObject, ...]
+    ) -> None:
         """Schedule arm-local sensing, then receive messages before moving any arm.
 
         :param elapsed_seconds: Positive simulation duration, already validated.
@@ -556,8 +623,12 @@ class CentralController:
         """
         for index, arm in enumerate(self.arms):
             arm.sense(objects)
-            signals = arm.signaller.update(arm.controller.arm.points, objects, elapsed_seconds)
-            self.priority.receive(index, signals, self.simulation_seconds, arm.grip is not None)
+            signals = arm.signaller.update(
+                arm.controller.arm.points, objects, elapsed_seconds
+            )
+            self.priority.receive(
+                index, signals, self.simulation_seconds, arm.grip is not None
+            )
         # Arbitration sees reported threats and local intentions only. The
         # environment remains inside the arm's sensing/intent boundary.
         whole = any(
@@ -572,7 +643,9 @@ class CentralController:
             self.simulation_seconds,
         )
         for arm, decision in zip(self.arms, decisions):
-            abandoning = arm.active and arm.grip is not None and decision.action == "Withdraw"
+            abandoning = (
+                arm.active and arm.grip is not None and decision.action == "Withdraw"
+            )
             self.conflicts.release_count += arm.apply_decision(decision)
             self.abandoned_goal_count += abandoning
 
@@ -595,8 +668,10 @@ class CentralController:
         """
         if not isfinite(elapsed_seconds) or elapsed_seconds < 0:
             raise ValueError("Elapsed seconds must be finite and non-negative")
+
         if elapsed_seconds == 0:
             return
+
         self.simulation_seconds += elapsed_seconds
         self._signal_priorities(elapsed_seconds, environment.objects)
         owners = {arm.grip.object_id for arm in self.arms if arm.grip is not None}
@@ -607,7 +682,10 @@ class CentralController:
                 # two attachments moving one object
                 owners.add(captured)
                 self.capture_count += 1
-                self.capture_reports.append(CaptureReport(index, captured, self.simulation_seconds))
+                self.capture_reports.append(
+                    CaptureReport(index, captured, self.simulation_seconds)
+                )
+
         self.refresh_sensing(environment.objects)
 
     def release_object(self, identifier: int) -> None:

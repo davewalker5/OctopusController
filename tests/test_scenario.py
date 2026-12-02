@@ -32,8 +32,12 @@ def test_example_resolves_parameters_objects_and_independent_targets() -> None:
     assert central.arm(4).controller.target == (400, 650)
     assert central.arm(2).controller.arm.parameters.segment_count == 24
     assert central.arm(1).controller.arm.parameters.segment_count == 20
-    assert central.arm(2).controller.arm.parameters.maximum_bend == pytest.approx(pi / 3)
-    assert central.arm(2).controller.arm.parameters.turning_speed == pytest.approx(radians(14))
+    assert central.arm(2).controller.arm.parameters.maximum_bend == pytest.approx(
+        pi / 3
+    )
+    assert central.arm(2).controller.arm.parameters.turning_speed == pytest.approx(
+        radians(14)
+    )
     assert [obj.radius for obj in environment.objects] == [12, 12, 25]
     environment.move(1, (20, 20))
     assert central.arm(0).controller.target == (400, 240)
@@ -76,10 +80,16 @@ def test_minimal_scenario_and_parameters_without_target() -> None:
         ({"arms": [{"number": 0}]}, "between 1 and 8"),
         ({"arms": [{"number": True}]}, "between 1 and 8"),
         ({"arms": [{"number": 1}] * 2}, "Duplicate arm"),
-        ({"arms": [{"number": 3, "target": {"food": "missing"}}]}, "Arm 3.*unknown food"),
+        (
+            {"arms": [{"number": 3, "target": {"food": "missing"}}]},
+            "Arm 3.*unknown food",
+        ),
         ({"arms": [{"number": 3, "target": {"food": []}}]}, "unknown food"),
         ({"arms": [{"number": 1, "target": {}}]}, "exactly one"),
-        ({"arms": [{"number": 1, "target": {"food": "a", "position": [1, 2]}}]}, "exactly one"),
+        (
+            {"arms": [{"number": 1, "target": {"food": "a", "position": [1, 2]}}]},
+            "exactly one",
+        ),
     ],
 )
 def test_reject_invalid_scenarios(patch: dict, message: str) -> None:
@@ -139,7 +149,9 @@ def test_save_round_trip_current_supported_state(tmp_path):
     )
     arm.grip = Grip.attach(environment.objects[0], 3, arm.controller.arm.points)
     arm.assign_reach((360, 370))
-    arm.controller.set_target((999, 999))  # Internal tip correction is not the payload goal.
+    arm.controller.set_target(
+        (999, 999)
+    )  # Internal tip correction is not the payload goal.
     central.arm(1).idle()
     central.arm(2).assign_reach((270, 310))
     path = tmp_path / "Saved reef.json"
@@ -155,8 +167,14 @@ def test_save_round_trip_current_supported_state(tmp_path):
     assert scenario.arms[1].target is None
     assert scenario.arms[2].target == (270, 310)
     for saved, live in zip(scenario.arms, central.arms):
-        assert saved.parameters.segment_count == live.controller.arm.parameters.segment_count
-        assert saved.parameters.segment_length == live.controller.arm.parameters.segment_length
+        assert (
+            saved.parameters.segment_count
+            == live.controller.arm.parameters.segment_count
+        )
+        assert (
+            saved.parameters.segment_length
+            == live.controller.arm.parameters.segment_length
+        )
         assert saved.parameters.maximum_bend == pytest.approx(
             live.controller.arm.parameters.maximum_bend
         )

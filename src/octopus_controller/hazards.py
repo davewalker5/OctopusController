@@ -64,7 +64,9 @@ class HazardResponse:
             for site in [closest_point(start, end, obj.centre)]
         )
 
-    def sense(self, points: list[Point], objects: tuple[WorldObject, ...], seconds: float) -> None:
+    def sense(
+        self, points: list[Point], objects: tuple[WorldObject, ...], seconds: float
+    ) -> None:
         """Advance local observations, episode metrics and the aversive state.
 
         Call once per active movement tick with validated geometry and a positive
@@ -88,6 +90,7 @@ class HazardResponse:
             for obj in objects:
                 if obj.kind is not ObjectKind.HAZARD:
                     continue
+
                 site = closest_point(start, end, obj.centre)
                 separation = hypot(site[0] - obj.centre[0], site[1] - obj.centre[1])
                 if separation <= obj.radius + obj.detection_range + SENSOR_RADIUS:
@@ -102,6 +105,7 @@ class HazardResponse:
         self.encounters += len(new)
         if exposed:
             self.exposure_seconds += seconds
+
         if new:
             new_severity = max(obj.severity for obj in objects if obj.identifier in new)
 
@@ -117,7 +121,9 @@ class HazardResponse:
         # exist, retain old observations rather than reading unseen new positions.
         # A fresh reading replaces that segment's entire remembered list; a
         # segment with no fresh reading keeps its memory until the episode ends.
-        existing = {obj.identifier: obj for obj in objects if obj.kind is ObjectKind.HAZARD}
+        existing = {
+            obj.identifier: obj for obj in objects if obj.kind is ObjectKind.HAZARD
+        }
         self._local = {
             i: [o for o in observations if o.identifier in existing]
             for i, observations in self._local.items()
@@ -131,6 +137,7 @@ class HazardResponse:
             self.severity = severity
         else:
             self._quiet += seconds
+
         if not existing:
             self._remaining = 0.0
 
@@ -154,7 +161,9 @@ class HazardResponse:
             self._seen.clear()
             self._local.clear()
 
-    def steer(self, index: int, start: Point, end: Point, goal: Point, length: float) -> Point:
+    def steer(
+        self, index: int, start: Point, end: Point, goal: Point, length: float
+    ) -> Point:
         """Return a local endpoint request without changing the assigned target.
 
         Read observations from the latest sense call. The result is a steering
@@ -180,14 +189,16 @@ class HazardResponse:
             obj
             for obj in local
             if obj.severity < RECOIL_SEVERITY
-            and dist(closest_point(start, end, obj.centre), obj.centre) < obj.radius + SENSOR_RADIUS
+            and dist(closest_point(start, end, obj.centre), obj.centre)
+            < obj.radius + SENSOR_RADIUS
         ]
         if self.state == "Recoiling" or penetrating:
             # Let the most severe local stimulus dominate instead of allowing
             # opposing repulsion vectors to cancel. Equal severities retain the
             # first observation, keeping the choice deterministic.
             hazard = max(
-                local if self.state == "Recoiling" else penetrating, key=lambda obj: obj.severity
+                local if self.state == "Recoiling" else penetrating,
+                key=lambda obj: obj.severity,
             )
             site = closest_point(start, end, hazard.centre)
             dx, dy = site[0] - hazard.centre[0], site[1] - hazard.centre[1]
@@ -211,6 +222,7 @@ class HazardResponse:
         # real hazard geometry; these circles never enter the solid collision
         # guard, so avoidance remains a preference rather than an impassable wall.
         circles = tuple(
-            replace(obj, radius=obj.radius + obj.detection_range * 0.35) for obj in local
+            replace(obj, radius=obj.radius + obj.detection_range * 0.35)
+            for obj in local
         )
         return steer_around_obstacles(start, goal, length, circles)[0]

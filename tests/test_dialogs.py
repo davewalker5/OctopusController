@@ -15,7 +15,9 @@ from octopus_controller.dialogs import (
 
 
 def click(picker, rect):
-    picker.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center))
+    picker.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center)
+    )
 
 
 def test_browse_select_open_and_cancel(tmp_path):
@@ -41,7 +43,9 @@ def test_browse_select_open_and_cancel(tmp_path):
 def test_path_entry_and_errors(tmp_path):
     picker = ScenarioPicker(tmp_path)
     click(picker, PATH_FIELD)
-    picker.handle_event(pygame.event.Event(pygame.TEXTINPUT, text=str(tmp_path / "missing")))
+    picker.handle_event(
+        pygame.event.Event(pygame.TEXTINPUT, text=str(tmp_path / "missing"))
+    )
     picker.activate()
     assert picker.error and picker.result is None
     assert picker.directory == tmp_path
@@ -64,7 +68,9 @@ def test_scroll_and_keyboard_selection(tmp_path):
     assert picker.offset == 0
     picker.handle_event(
         pygame.event.Event(
-            pygame.MOUSEBUTTONDOWN, button=1, pos=(FILE_LIST.left + 5, FILE_LIST.top + 5)
+            pygame.MOUSEBUTTONDOWN,
+            button=1,
+            pos=(FILE_LIST.left + 5, FILE_LIST.top + 5),
         )
     )
     picker.activate()
@@ -103,7 +109,9 @@ def test_save_picker_can_browse_folders(tmp_path):
     picker = ScenarioPicker(tmp_path, saving=True)
     picker.handle_event(
         pygame.event.Event(
-            pygame.MOUSEBUTTONDOWN, button=1, pos=(FILE_LIST.left + 5, FILE_LIST.top + 5)
+            pygame.MOUSEBUTTONDOWN,
+            button=1,
+            pos=(FILE_LIST.left + 5, FILE_LIST.top + 5),
         )
     )
     click(picker, OPEN_BUTTON)

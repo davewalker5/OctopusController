@@ -45,11 +45,16 @@ def steer_around_obstacles(
     nearest_distance = float("inf")
     for obstacle in obstacles:
         closest = closest_point(start, end, obstacle.centre)
-        separation = hypot(closest[0] - obstacle.centre[0], closest[1] - obstacle.centre[1])
+        separation = hypot(
+            closest[0] - obstacle.centre[0], closest[1] - obstacle.centre[1]
+        )
         steering_radius = obstacle.radius + ARM_CLEARANCE + STEERING_MARGIN
         if separation >= steering_radius:
             continue
-        distance_from_start = hypot(start[0] - obstacle.centre[0], start[1] - obstacle.centre[1])
+
+        distance_from_start = hypot(
+            start[0] - obstacle.centre[0], start[1] - obstacle.centre[1]
+        )
         if distance_from_start < nearest_distance:
             nearest, nearest_distance = obstacle, distance_from_start
 
@@ -86,6 +91,7 @@ def safe_motion(
     """
     if not obstacles:
         return True
+
     previous_points = pose_points(base, before, length)
 
     # Only the base wraps freely. Relative bends must interpolate directly:
@@ -102,6 +108,7 @@ def safe_motion(
         # upstream links also covers motion inherited from their rotations.
         travel += length * abs(heading_change)
         travel_bounds.append(travel)
+
     samples = max(1, ceil(travel / MAXIMUM_SAMPLE_TRAVEL))
 
     for sample in range(samples):
@@ -118,14 +125,18 @@ def safe_motion(
                     previous_points[index], previous_points[index + 1], obstacle.centre
                 )
                 old_distance = hypot(
-                    old_closest[0] - obstacle.centre[0], old_closest[1] - obstacle.centre[1]
+                    old_closest[0] - obstacle.centre[0],
+                    old_closest[1] - obstacle.centre[1],
                 )
                 minimum_distance = min(obstacle.radius + ARM_CLEARANCE, old_distance)
                 closest = closest_point(start, end, obstacle.centre)
-                distance = hypot(closest[0] - obstacle.centre[0], closest[1] - obstacle.centre[1])
+                distance = hypot(
+                    closest[0] - obstacle.centre[0], closest[1] - obstacle.centre[1]
+                )
 
                 # A dragged obstacle may already overlap the arm. Allow a safe
                 # retreat, but never teleport the arm or accept a deeper overlap.
                 if distance - padding < minimum_distance - GEOMETRY_TOLERANCE:
                     return False
+
     return True

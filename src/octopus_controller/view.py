@@ -64,9 +64,16 @@ class SceneCamera:
         half_width = half_height = BODY_RADIUS
         for arm in central.arms:
             geometry = arm.controller.arm
-            length = geometry.parameters.segment_count * geometry.parameters.segment_length
-            half_width = max(half_width, abs(geometry.base[0] - central.centre[0]) + length)
-            half_height = max(half_height, abs(geometry.base[1] - central.centre[1]) + length)
+            length = (
+                geometry.parameters.segment_count * geometry.parameters.segment_length
+            )
+            half_width = max(
+                half_width, abs(geometry.base[0] - central.centre[0]) + length
+            )
+            half_height = max(
+                half_height, abs(geometry.base[1] - central.centre[1]) + length
+            )
+
         margin = 24  # Screen pixels reserved for markers, line widths and labels.
         scale = min(
             (WORLD.width - 2 * margin) / (2 * half_width),
@@ -74,7 +81,10 @@ class SceneCamera:
         )
         return cls(
             scale,
-            (WORLD.centerx - central.centre[0] * scale, WORLD.centery - central.centre[1] * scale),
+            (
+                WORLD.centerx - central.centre[0] * scale,
+                WORLD.centery - central.centre[1] * scale,
+            ),
         )
 
     def project(self, point: Point) -> Point:
@@ -83,7 +93,10 @@ class SceneCamera:
         :param point: Model position in world units.
         :return: Position in window pixels.
         """
-        return (point[0] * self.scale + self.offset[0], point[1] * self.scale + self.offset[1])
+        return (
+            point[0] * self.scale + self.offset[0],
+            point[1] * self.scale + self.offset[1],
+        )
 
     def unproject(self, point: Point) -> Point:
         """Invert the view for target assignment, object picking and dragging.
@@ -91,7 +104,10 @@ class SceneCamera:
         :param point: Position in window pixels, already clamped if dragging.
         :return: Position in the original scenario coordinate system.
         """
-        return ((point[0] - self.offset[0]) / self.scale, (point[1] - self.offset[1]) / self.scale)
+        return (
+            (point[0] - self.offset[0]) / self.scale,
+            (point[1] - self.offset[1]) / self.scale,
+        )
 
 
 def draw_scene(
@@ -142,7 +158,9 @@ def draw_scene(
     screen.blit(header_icon, header_icon.get_rect(center=(52, 44)))
     title = heading_font.render("Distributed Octopus Controller", True, TEXT)
     screen.blit(title, (100, 16))
-    subtitle = font.render("Simulation of an octopus-like distributed control system", True, MUTED)
+    subtitle = font.render(
+        "Simulation of an octopus-like distributed control system", True, MUTED
+    )
     screen.blit(subtitle, (100, 52))
     pygame.draw.rect(screen, (22, 37, 51), WORLD, border_radius=12)
 
@@ -155,12 +173,15 @@ def draw_scene(
     # judge. Its 40-pixel spacing is a visual reference, not a simulation rule.
     for x in range(WORLD.left, WORLD.right, 40):
         pygame.draw.line(screen, (29, 46, 61), (x, WORLD.top), (x, WORLD.bottom))
+
     for y in range(WORLD.top, WORLD.bottom, 40):
         pygame.draw.line(screen, (29, 46, 61), (WORLD.left, y), (WORLD.right, y))
 
     # Draw objects beneath the arms so the contact sites stay visible. Different
     # shapes inside the circles distinguish types without depending on colour.
-    owners = {arm.grip.object_id: index for index, arm in enumerate(central.arms) if arm.grip}
+    owners = {
+        arm.grip.object_id: index for index, arm in enumerate(central.arms) if arm.grip
+    }
     for obj in objects:
         centre = camera.project(obj.centre)
         radius = obj.radius * camera.scale
@@ -170,9 +191,14 @@ def draw_scene(
             pygame.draw.circle(
                 screen, colour, centre, radius + obj.detection_range * camera.scale, 1
             )
+
         pygame.draw.circle(screen, colour, centre, radius, 2)
         label = font.render(
-            "H" if obj.kind is ObjectKind.HAZARD else "F" if obj.kind is ObjectKind.FOOD else "O",
+            "H"
+            if obj.kind is ObjectKind.HAZARD
+            else "F"
+            if obj.kind is ObjectKind.FOOD
+            else "O",
             True,
             colour,
         )
@@ -183,7 +209,9 @@ def draw_scene(
         if obj.identifier in owners:
             # The owner's colour makes a latched object distinguishable from
             # ordinary contact, even when its segment markers overlap the circle.
-            pygame.draw.circle(screen, ARM_COLOURS[owners[obj.identifier]], centre, radius + 4, 2)
+            pygame.draw.circle(
+                screen, ARM_COLOURS[owners[obj.identifier]], centre, radius + 4, 2
+            )
 
         if obj.identifier == selected_object:
             pygame.draw.circle(screen, TEXT, centre, radius + 5, 1)
@@ -193,14 +221,18 @@ def draw_scene(
     order = [index for index in range(len(central.arms)) if index != selected_index]
     order.append(selected_index)
     for index in order:
-        draw_arm(screen, central.arm(index), index, index == selected_index, font, camera)
+        draw_arm(
+            screen, central.arm(index), index, index == selected_index, font, camera
+        )
 
     # The body marks fixed attachments. Only explicit circular obstacles block
     # movement; body and arm-to-arm collisions are outside this model.
     pygame.draw.circle(
         screen, (39, 61, 77), camera.project(central.centre), BODY_RADIUS * camera.scale
     )
-    pygame.draw.circle(screen, MUTED, camera.project(central.centre), BODY_RADIUS * camera.scale, 2)
+    pygame.draw.circle(
+        screen, MUTED, camera.project(central.centre), BODY_RADIUS * camera.scale, 2
+    )
 
     # Number the bases after drawing the body so their labels remain readable.
     # Numbers, colours and the roster all refer to the same persistent arm IDs.
@@ -245,14 +277,19 @@ def draw_scene(
 
     if load_error is not None:
         lines = wrap_text(load_error, font, WORLD.width - 64)
-        box = pygame.Rect(WORLD.left + 16, WORLD.top + 16, WORLD.width - 32, 64 + 22 * len(lines))
+        box = pygame.Rect(
+            WORLD.left + 16, WORLD.top + 16, WORLD.width - 32, 64 + 22 * len(lines)
+        )
         pygame.draw.rect(screen, (62, 36, 39), box, border_radius=8)
         screen.blit(
             font.render("Could not load scenario — Esc to dismiss", True, TEXT),
             (box.left + 16, box.top + 12),
         )
         for index, line in enumerate(lines):
-            screen.blit(font.render(line, True, TEXT), (box.left + 16, box.top + 42 + index * 22))
+            screen.blit(
+                font.render(line, True, TEXT),
+                (box.left + 16, box.top + 42 + index * 22),
+            )
 
 
 def ellipsize(text, font, width):
@@ -265,8 +302,10 @@ def ellipsize(text, font, width):
     """
     if font.size(text)[0] <= width:
         return text
+
     while text and font.size(text + "…")[0] > width:
         text = text[:-1]
+
     return text + "…"
 
 
@@ -311,6 +350,7 @@ def draw_messages(
             font.render(ellipsize(text, font, width), True, colour),
             (MESSAGE_PANEL.left + 12, MESSAGE_PANEL.top + 10 + index * 20),
         )
+
     pygame.draw.rect(screen, (39, 61, 77), HISTORY_BUTTON, border_radius=4)
     label = font.render("History", True, TEXT)
     screen.blit(label, label.get_rect(center=HISTORY_BUTTON.center))
@@ -374,11 +414,15 @@ def draw_history(screen, central, activity, font, arm, category, first_row):
         pygame.draw.rect(screen, (39, 61, 77), rect, border_radius=4)
         rendered = font.render(label, True, TEXT)
         screen.blit(rendered, rendered.get_rect(center=rect.center))
+
     lines = history_lines(activity, arm, category, font)
     maximum = max(0, len(lines) - HISTORY_ROWS)
     start = maximum if first_row is None else max(0, min(maximum, first_row))
-    for row, line in enumerate(lines[start : start + HISTORY_ROWS] or ["No matching events."]):
+    for row, line in enumerate(
+        lines[start : start + HISTORY_ROWS] or ["No matching events."]
+    ):
         screen.blit(font.render(line, True, TEXT), (65, 228 + row * 21))
+
     footer = (
         f"Rows {start + 1 if lines else 0}–{min(start + HISTORY_ROWS, len(lines))}"
         f" of {len(lines)} · Scroll / Up Down / Page Up Down"
@@ -389,7 +433,9 @@ def draw_history(screen, central, activity, font, arm, category, first_row):
     pygame.draw.rect(screen, (39, 61, 77), track, border_radius=3)
     height = max(12, round(track.height * min(1, HISTORY_ROWS / max(1, len(lines)))))
     offset = round((track.height - height) * start / maximum) if maximum else 0
-    pygame.draw.rect(screen, ACCENT, (track.x, track.y + offset, 6, height), border_radius=3)
+    pygame.draw.rect(
+        screen, ACCENT, (track.x, track.y + offset, 6, height), border_radius=3
+    )
 
 
 def wrap_text(text: str, font: pygame.font.Font, width: int) -> list[str]:
@@ -400,9 +446,12 @@ def wrap_text(text: str, font: pygame.font.Font, width: int) -> list[str]:
         if line and font.size(line + character)[0] > width:
             lines.append(line)
             line = ""
+
         line += character
+
     if line:
         lines.append(line)
+
     return lines or [""]
 
 
@@ -470,7 +519,9 @@ def draw_sidebar(
     if font.size(name)[0] > 278:
         while name and font.size(name + "…")[0] > 278:
             name = name[:-1]
+
         name += "…"
+
     pygame.draw.rect(screen, (29, 46, 61), SCENARIO_NAME_BUTTON, border_radius=4)
     screen.blit(font.render(name, True, ACCENT), (808, SIDEBAR_TOP + 33))
     for rect, text in [
@@ -487,23 +538,30 @@ def draw_sidebar(
     draw_card(screen, pygame.Rect(794, top, 306, 144), "ARMS", font)
     # Keep run state visible without competing with the main window heading.
     run_label = font.render(
-        f"{'PAUSED' if paused else 'RUN'} {playback_speed}x", True, MUTED if paused else ACCENT
+        f"{'PAUSED' if paused else 'RUN'} {playback_speed}x",
+        True,
+        MUTED if paused else ACCENT,
     )
     screen.blit(run_label, run_label.get_rect(topright=(1086, top + 12)))
     for index, arm in enumerate(central.arms):
         # Two columns shorten the roster while retaining stable number order:
         # read across each row, just as the shortcut pairs below are read.
-        row = pygame.Rect(802 + (index % 2) * 146, top + 36 + (index // 2) * 24, 144, 23)
+        row = pygame.Rect(
+            802 + (index % 2) * 146, top + 36 + (index // 2) * 24, 144, 23
+        )
         if index == selected_index:
             pygame.draw.rect(screen, (39, 61, 77), row, border_radius=5)
             pygame.draw.rect(screen, ARM_COLOURS[index], row, width=1, border_radius=5)
+
         pygame.draw.circle(screen, ARM_COLOURS[index], (row.left + 10, row.centery), 3)
         state_name = {
             "Holding under alert": "Holding (alert)",
             "Withdrawal blocked": "Retreat blocked",
         }.get(arm.state.value, arm.state.value)
         state_label = f"{index + 1}  {state_name}"
-        state_font = font if font.size(state_label)[0] <= row.width - 24 else shortcuts_font
+        state_font = (
+            font if font.size(state_label)[0] <= row.width - 24 else shortcuts_font
+        )
         label = state_font.render(state_label, True, ARM_COLOURS[index])
         screen.blit(label, (row.left + 20, row.top + 4))
 
@@ -518,10 +576,17 @@ def draw_sidebar(
     )
     # Use the same compact text size for settings and the shortcut reference.
     distance = (
-        f"Tip distance  {controller.distance:.1f} px" if selected.active else "No active target"
+        f"Tip distance  {controller.distance:.1f} px"
+        if selected.active
+        else "No active target"
     )
-    if controller.status == "Beyond reach" and selected.active and selected.grip is None:
+    if (
+        controller.status == "Beyond reach"
+        and selected.active
+        and selected.grip is None
+    ):
         distance = f"Beyond reach  /  {controller.distance:.1f} px"
+
     if selected.grip is not None:
         distance = f"Holding food {selected.grip.object_id}"
         if selected.active and selected.carry_goal is not None:
@@ -530,6 +595,7 @@ def draw_sidebar(
                 centre[0] - selected.carry_goal[0], centre[1] - selected.carry_goal[1]
             )
             distance = f"Carry distance  {remaining:.1f} px"
+
     screen.blit(shortcuts_font.render(distance, True, TEXT), (808, top + 189))
 
     # Align values and adjustment keys into fixed columns so changing a number
@@ -547,7 +613,10 @@ def draw_sidebar(
         draw_keycap(screen, keys, (1048, y), shortcuts_font)
 
     sensor_count = len({contact.segment_index for contact in selected.contacts})
-    kinds = ", ".join(sorted({contact.kind.value for contact in selected.contacts})) or "None"
+    kinds = (
+        ", ".join(sorted({contact.kind.value for contact in selected.contacts}))
+        or "None"
+    )
     pygame.draw.line(screen, (39, 56, 72), (808, top + 312), (1086, top + 312))
     screen.blit(
         shortcuts_font.render(
@@ -570,8 +639,10 @@ def draw_sidebar(
     )
     if selected.signaller.notification != "None":
         report = f"Central notice: {selected.signaller.notification}"
+
     screen.blit(
-        shortcuts_font.render(report, True, ACCENT if last_capture else MUTED), (808, top + 342)
+        shortcuts_font.render(report, True, ACCENT if last_capture else MUTED),
+        (808, top + 342),
     )
 
     draw_card(screen, pygame.Rect(794, top + 370, 306, 270), "KEYBOARD & MOUSE", font)
@@ -599,8 +670,13 @@ def draw_sidebar(
     for index, (keys, description, enabled) in enumerate(shortcuts):
         y = top + 425 + index * 15
         if index % 2 == 0:
-            pygame.draw.rect(screen, (27, 43, 58), (804, y - 3, 286, 15), border_radius=3)
-        screen.blit(shortcuts_font.render(keys, True, TEXT if enabled else MUTED), (808, y))
+            pygame.draw.rect(
+                screen, (27, 43, 58), (804, y - 3, 286, 15), border_radius=3
+            )
+
+        screen.blit(
+            shortcuts_font.render(keys, True, TEXT if enabled else MUTED), (808, y)
+        )
         screen.blit(shortcuts_font.render(description, True, MUTED), (919, y))
 
 
@@ -633,6 +709,7 @@ def draw_arm(
         pygame.draw.line(screen, colour, start, end, width)
         if selected:
             pygame.draw.circle(screen, TEXT, start, 2)
+
     pygame.draw.circle(screen, TEXT if selected else colour, points[-1], 4)
 
     # White rings mark the nearest point of each sensing segment to an object.
@@ -646,11 +723,14 @@ def draw_arm(
     # Matching colours and numbers identify ownership even when targets overlap.
     # A filled centre indicates arrival, not sensing or grasping an object.
     target = (
-        arm.carry_goal if arm.grip is not None and arm.carry_goal is not None else controller.target
+        arm.carry_goal
+        if arm.grip is not None and arm.carry_goal is not None
+        else controller.target
     )
     target = camera.project(target)
     pygame.draw.circle(screen, colour, target, 12 if selected else 9, 2)
     if controller.status == "Reached":
         pygame.draw.circle(screen, colour, target, 3)
+
     label = font.render(str(index + 1), True, colour)
     screen.blit(label, (target[0] + 14, target[1] - 8))

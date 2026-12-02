@@ -4,7 +4,11 @@ from dataclasses import replace
 
 import pytest
 
-from octopus_controller.escalation import EscalationPolicy, HazardSignaller, PriorityReceiver
+from octopus_controller.escalation import (
+    EscalationPolicy,
+    HazardSignaller,
+    PriorityReceiver,
+)
 from octopus_controller.grasping import Grip
 from octopus_controller.organism import CentralController
 from octopus_controller.scenario import load_scenario, parse_scenario, save_scenario
@@ -155,7 +159,9 @@ def test_high_priority_withdrawal_releases_a_held_grip():
     assert arm.grip is None
     assert arm.controller.arm.points != before
     assert central.conflicts.release_count == 1
-    assert any("resolve grip versus withdrawal" in m.text for m in central.priority.messages)
+    assert any(
+        "resolve grip versus withdrawal" in m.text for m in central.priority.messages
+    )
 
 
 def test_idle_arm_withdraws_without_turning_idle_into_a_reach_assignment():
@@ -202,7 +208,9 @@ def test_invalid_policy_does_not_build_a_scene(settings):
         parse_scenario({"version": 1, "escalation": settings})
 
 
-@pytest.mark.parametrize("severity,priority", [(0.399, 0), (0.4, 50), (0.749, 50), (0.75, 100)])
+@pytest.mark.parametrize(
+    "severity,priority", [(0.399, 0), (0.4, 50), (0.749, 50), (0.75, 100)]
+)
 def test_priority_threshold_boundaries(severity, priority):
     local = HazardSignaller(EscalationPolicy())
     messages = local.update(POINTS, (hazard(severity),), 0.1)

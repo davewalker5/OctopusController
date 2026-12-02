@@ -49,8 +49,11 @@ class ConflictPolicy:
             for v in (self.critical_severity, self.target_tolerance)
         ):
             raise ValueError("Conflict settings must be finite numbers")
+
         if not 0 < self.critical_severity <= 1 or self.target_tolerance < 0:
-            raise ValueError("Require 0 < critical_severity <= 1 and target_tolerance >= 0")
+            raise ValueError(
+                "Require 0 < critical_severity <= 1 and target_tolerance >= 0"
+            )
 
 
 @dataclass(frozen=True)
@@ -121,7 +124,11 @@ class ConflictResolver:
         self._incumbents: dict[int, ArmIntent] = {}
 
     def resolve(
-        self, intents: tuple[ArmIntent, ...], withdrawing: set[int], whole: bool, seconds: float
+        self,
+        intents: tuple[ArmIntent, ...],
+        withdrawing: set[int],
+        whole: bool,
+        seconds: float,
     ) -> tuple[ConflictDecision, ...]:
         """Choose behaviours from local intentions and already-reported threats.
 
@@ -198,12 +205,14 @@ class ConflictResolver:
                 intent.active or intent.held_object is not None
             ):
                 continue
+
             for group in groups:
                 if self._same_resource(intent, intents[group[0]]):
                     group.append(index)
                     break
             else:
                 groups.append([index])
+
         incumbents = {}
         for group in groups:
             # A carrying owner may steer away locally without giving up its grip.
@@ -211,7 +220,8 @@ class ConflictResolver:
             eligible = [
                 i
                 for i in group
-                if decisions[i].action != "Avoid hazard" or intents[i].held_object is not None
+                if decisions[i].action != "Avoid hazard"
+                or intents[i].held_object is not None
             ]
             if not eligible:
                 continue
@@ -247,6 +257,7 @@ class ConflictResolver:
             for index in group:
                 if index == winner or decisions[index].action == "Avoid hazard":
                     continue
+
                 decisions[index] = ConflictDecision(
                     "Yield",
                     IDLE,
@@ -265,12 +276,19 @@ class ConflictResolver:
             # out of a conflict, but neither repeated frames nor routine actions.
             # Clearances remain visible without increasing the conflict count;
             # cumulative counts survive eviction from the 64-event history.
-            if decision != previous and (decision.conflict or (previous and previous.conflict)):
+            if decision != previous and (
+                decision.conflict or (previous and previous.conflict)
+            ):
                 self.events.append(ConflictEvent(seconds, index, decision))
                 self.conflict_count += bool(decision.conflict)
                 logging.getLogger(__name__).info(
-                    "%.3fs Arm %d: %s (%s)", seconds, index + 1, decision.action, decision.reason
+                    "%.3fs Arm %d: %s (%s)",
+                    seconds,
+                    index + 1,
+                    decision.action,
+                    decision.reason,
                 )
+
         self.decisions = tuple(decisions)
         return self.decisions
 
@@ -290,4 +308,5 @@ class ConflictResolver:
         # request to contend with a named resource without consulting a world map.
         if first_id is not None and second_id is not None:
             return first_id == second_id
+
         return dist(first.target, second.target) <= self.policy.target_tolerance

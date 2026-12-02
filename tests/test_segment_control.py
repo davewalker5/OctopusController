@@ -30,7 +30,9 @@ def test_turn_crosses_angle_seam_by_short_route() -> None:
 
 def test_turn_honours_speed_and_bend_limits() -> None:
     """Even a large request cannot bypass either local movement constraint."""
-    assert turn_segment((0, 0), (0, 100), 0, 0, pi / 3, 1.5, 0.01) == pytest.approx(0.015)
+    assert turn_segment((0, 0), (0, 100), 0, 0, pi / 3, 1.5, 0.01) == pytest.approx(
+        0.015
+    )
     assert turn_segment((0, 0), (0, 100), 0, 0, pi / 6, 1.5, 1) == pytest.approx(pi / 6)
 
 
@@ -46,7 +48,9 @@ def test_target_change_advances_one_neighbour_per_tick() -> None:
         first.update(1 / 120)
         second.update(1 / 120)
         unaffected_count = 20 - ticks
-        assert first.arm.angles[:unaffected_count] == second.arm.angles[:unaffected_count]
+        assert (
+            first.arm.angles[:unaffected_count] == second.arm.angles[:unaffected_count]
+        )
         assert first._requests[:unaffected_count] == second._requests[:unaffected_count]
         assert first._requests[unaffected_count] != second._requests[unaffected_count]
     assert first.arm.angles != second.arm.angles

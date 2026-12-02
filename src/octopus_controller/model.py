@@ -15,7 +15,11 @@ from octopus_controller.avoidance import (
 )
 from octopus_controller.geometry import Point, pose_points, validate_point
 from octopus_controller.hazards import HazardResponse
-from octopus_controller.segment_control import SegmentRequest, request_start, turn_segment
+from octopus_controller.segment_control import (
+    SegmentRequest,
+    request_start,
+    turn_segment,
+)
 from octopus_controller.sensing import ObjectKind, WorldObject, detect_contacts
 
 REACH_TOLERANCE = 2.0
@@ -37,9 +41,11 @@ class ArmParameters:
         """
         if type(self.segment_count) is not int or not 2 <= self.segment_count <= 100:
             raise ValueError("Segment count must be an integer between 2 and 100")
+
         for value in (self.segment_length, self.maximum_bend, self.turning_speed):
             if not isfinite(value) or value <= 0:
                 raise ValueError("Length, bend and speed must be finite and positive")
+
         if self.maximum_bend > pi:
             raise ValueError("Maximum bend must not exceed pi radians")
 
@@ -63,6 +69,7 @@ class Arm:
         validate_point(base)
         if not isfinite(initial_heading):
             raise ValueError("Initial heading must be finite")
+
         self.base = tuple(base)
         self.parameters = parameters
 
@@ -116,6 +123,7 @@ class ReachController:
         for index, angle in enumerate(arm.angles):
             heading += angle
             self._requests.append(SegmentRequest(positions[index], heading))
+
         self.set_target(target)
 
     def set_target(self, target: Point) -> None:
@@ -142,10 +150,13 @@ class ReachController:
         """Describe progress without claiming all in-range targets are reachable."""
         if self.blocked:
             return "Blocked"
+
         if self.hazard.state != "Reaching":
             return self.hazard.state
+
         if self.avoiding:
             return "Avoiding"
+
         if self.distance <= REACH_TOLERANCE:
             return "Reached"
 
@@ -157,7 +168,9 @@ class ReachController:
 
         return "Reaching"
 
-    def update(self, elapsed_seconds: float, objects: tuple[WorldObject, ...] = ()) -> None:
+    def update(
+        self, elapsed_seconds: float, objects: tuple[WorldObject, ...] = ()
+    ) -> None:
         """Exchange local requests, then apply one bounded turn per segment.
 
         :param elapsed_seconds: Finite non-negative simulation duration in seconds.
@@ -166,8 +179,10 @@ class ReachController:
         """
         if not isfinite(elapsed_seconds) or elapsed_seconds < 0:
             raise ValueError("Elapsed seconds must be finite and non-negative")
+
         if elapsed_seconds == 0:
             return
+
         self.hazard.sense(self.arm.points, objects, elapsed_seconds)
         # The arm chooses its retreat point locally; preserve the central target.
         movement_goal = self.withdrawal_goal or self.target
@@ -184,10 +199,12 @@ class ReachController:
         ):
             self.blocked = True
             return
+
         if (
             self.hazard.state == "Reaching"
             and hypot(
-                self.arm.points[-1][0] - movement_goal[0], self.arm.points[-1][1] - movement_goal[1]
+                self.arm.points[-1][0] - movement_goal[0],
+                self.arm.points[-1][1] - movement_goal[1],
             )
             <= REACH_TOLERANCE
             and not any(
@@ -215,7 +232,9 @@ class ReachController:
             self.avoiding |= changed
 
         end_goals = [
-            self.hazard.steer(i, positions[i], positions[i + 1], goal, parameters.segment_length)
+            self.hazard.steer(
+                i, positions[i], positions[i + 1], goal, parameters.segment_length
+            )
             for i, goal in enumerate(end_goals)
         ]
 
@@ -223,7 +242,9 @@ class ReachController:
         heading = 0.0
         for index, angle in enumerate(self.arm.angles):
             heading += angle
-            neighbour = self._requests[index + 1] if index + 1 < len(self._requests) else None
+            neighbour = (
+                self._requests[index + 1] if index + 1 < len(self._requests) else None
+            )
             next_requests.append(
                 request_start(
                     positions[index],
@@ -277,7 +298,11 @@ class ReachController:
         # Keep the new requests: neighbours can continue changing their requests
         # on later ticks and may find a turn that the constraints will allow.
         if safe_motion(
-            self.arm.base, previous_angles, proposed_angles, parameters.segment_length, obstacles
+            self.arm.base,
+            previous_angles,
+            proposed_angles,
+            parameters.segment_length,
+            obstacles,
         ):
             self.arm.angles = proposed_angles
         elif self.hazard.state != "Reaching" or self.withdrawal_goal is not None:
@@ -290,9 +315,14 @@ class ReachController:
                 trial = accepted.copy()
                 trial[index] = proposed_angles[index]
                 if safe_motion(
-                    self.arm.base, previous_angles, trial, parameters.segment_length, obstacles
+                    self.arm.base,
+                    previous_angles,
+                    trial,
+                    parameters.segment_length,
+                    obstacles,
                 ):
                     accepted = trial
+
             self.arm.angles = accepted
             self.blocked = accepted == previous_angles
         else:

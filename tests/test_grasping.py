@@ -22,17 +22,27 @@ def test_grasp_requires_adjacent_contacts_on_same_food() -> None:
     """Scattered contacts, different objects and obstacles cannot establish a grip."""
     assert (
         grasp_candidate(
-            (Contact(0, 1, ObjectKind.FOOD, (0, 0)), Contact(2, 1, ObjectKind.FOOD, (0, 0))), set()
+            (
+                Contact(0, 1, ObjectKind.FOOD, (0, 0)),
+                Contact(2, 1, ObjectKind.FOOD, (0, 0)),
+            ),
+            set(),
         )
         is None
     )
     assert (
         grasp_candidate(
-            (Contact(0, 1, ObjectKind.FOOD, (0, 0)), Contact(1, 2, ObjectKind.FOOD, (0, 0))), set()
+            (
+                Contact(0, 1, ObjectKind.FOOD, (0, 0)),
+                Contact(1, 2, ObjectKind.FOOD, (0, 0)),
+            ),
+            set(),
         )
         is None
     )
-    obstacle_contacts = tuple(Contact(i, 1, ObjectKind.OBSTACLE, (0, 0)) for i in (0, 1))
+    obstacle_contacts = tuple(
+        Contact(i, 1, ObjectKind.OBSTACLE, (0, 0)) for i in (0, 1)
+    )
     assert grasp_candidate(obstacle_contacts, set()) is None
     food_contacts = tuple(Contact(i, 1, ObjectKind.FOOD, (0, 0)) for i in (0, 1))
     assert grasp_candidate(food_contacts, set()) == (1, 1)
@@ -58,7 +68,9 @@ def test_continuous_dwell_capture_and_single_report() -> None:
     assert central.capture_count == 1
     assert central.capture_reports[0].object_id == scene.objects[0].identifier
     assert central.capture_reports[0].arm_index == 0
-    assert central.capture_reports[0].simulation_seconds == pytest.approx(GRASP_CONTACT_SECONDS)
+    assert central.capture_reports[0].simulation_seconds == pytest.approx(
+        GRASP_CONTACT_SECONDS
+    )
 
 
 def test_lost_contact_restarts_dwell_and_idle_does_not_capture() -> None:
@@ -90,7 +102,9 @@ def test_two_arms_cannot_claim_one_object() -> None:
     assert central.capture_count == 1
 
 
-def test_carry_and_retract_keep_attachment_and_report_count(make_reaching_application) -> None:
+def test_carry_and_retract_keep_attachment_and_report_count(
+    make_reaching_application,
+) -> None:
     """The opening food can be moved and brought home while staying attached."""
     application = make_reaching_application()
     central, scene = application.central, application.environment
@@ -103,11 +117,18 @@ def test_carry_and_retract_keep_attachment_and_report_count(make_reaching_applic
     central.assign_reach(0, goal)
     for _ in range(1200):
         central.step(1 / 120, scene)
-        assert scene.objects[0].centre == pytest.approx(arm.grip.centre(arm.controller.arm.points))
+        assert scene.objects[0].centre == pytest.approx(
+            arm.grip.centre(arm.controller.arm.points)
+        )
         if arm.state is ArmState.HOLDING:
             break
     assert arm.state is ArmState.HOLDING
-    assert hypot(scene.objects[0].centre[0] - goal[0], scene.objects[0].centre[1] - goal[1]) <= 2
+    assert (
+        hypot(
+            scene.objects[0].centre[0] - goal[0], scene.objects[0].centre[1] - goal[1]
+        )
+        <= 2
+    )
     arm.retract()
     assert arm.state is ArmState.RETRACTING
     for _ in range(2400):
@@ -185,7 +206,9 @@ def test_invalid_step_does_not_change_time_or_scene(duration: float) -> None:
     assert scene.objects == before
 
 
-def test_blocked_carry_keeps_object_and_grip_consistent(make_reaching_application) -> None:
+def test_blocked_carry_keeps_object_and_grip_consistent(
+    make_reaching_application,
+) -> None:
     """A destination inside an obstacle cannot detach or relocate the held food."""
     application = make_reaching_application()
     for _ in range(120):

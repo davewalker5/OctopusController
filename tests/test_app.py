@@ -44,8 +44,12 @@ def test_pause_step_resume_and_reset(make_reaching_application) -> None:
 def test_drag_target_and_release() -> None:
     """Dragging clamps to the world and release stops further target movement."""
     application = Application()
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(500, 200)))
-    assert application.controller.target == pytest.approx(application.camera.unproject((500, 200)))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(500, 200))
+    )
+    assert application.controller.target == pytest.approx(
+        application.camera.unproject((500, 200))
+    )
     application.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(-100, 900)))
     assert application.controller.target == pytest.approx(
         application.camera.unproject((WORLD.left, WORLD.bottom - 1))
@@ -78,7 +82,9 @@ def test_parameter_changes_and_defaults(make_reaching_application) -> None:
     assert application.controller.arm.parameters.segment_count == 20
 
 
-def test_fixed_steps_do_not_depend_on_render_frequency(make_reaching_application) -> None:
+def test_fixed_steps_do_not_depend_on_render_frequency(
+    make_reaching_application,
+) -> None:
     """Different frame groupings produce the same one-second simulation."""
     slow, fast = make_reaching_application(), make_reaching_application()
     for _ in range(30):
@@ -100,7 +106,12 @@ def test_renderer_and_packaged_icon() -> None:
         icon = pygame.image.load(Path(app.__file__).parent / "assets" / "octopus.png")
         header_icon = pygame.transform.smoothscale(icon, (48, 48))
         draw_scene(
-            screen, application.central, False, font, pygame.font.Font(None, 38), header_icon
+            screen,
+            application.central,
+            False,
+            font,
+            pygame.font.Font(None, 38),
+            header_icon,
         )
         assert icon.get_width() > 0
         assert screen.get_at((0, 0))[:3] == (16, 26, 39)
@@ -140,7 +151,9 @@ def test_selection_assignments_and_drag_do_not_leak_between_arms() -> None:
     application = Application()
     original = application.central.arm(0).controller.target
     press(application, pygame.K_3)
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(500, 200)))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(500, 200))
+    )
     assert application.central.arm(2).controller.target == pytest.approx(
         application.camera.unproject((500, 200))
     )
@@ -151,12 +164,18 @@ def test_selection_assignments_and_drag_do_not_leak_between_arms() -> None:
     assert application.controller.target == target
     press(application, pygame.K_x)
     assert not application.central.arm(3).active
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(450, 300)))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(450, 300))
+    )
     assert application.central.arm(3).active
-    assert application.controller.target == pytest.approx(application.camera.unproject((450, 300)))
+    assert application.controller.target == pytest.approx(
+        application.camera.unproject((450, 300))
+    )
 
 
-def test_paused_step_updates_all_and_selected_parameters_only(make_reaching_application) -> None:
+def test_paused_step_updates_all_and_selected_parameters_only(
+    make_reaching_application,
+) -> None:
     """Pause and step are global; changing geometry is local to the selected arm."""
     application = make_reaching_application()
     press(application, pygame.K_SPACE)
@@ -165,17 +184,19 @@ def test_paused_step_updates_all_and_selected_parameters_only(make_reaching_appl
     assert [arm.controller.arm.points for arm in application.central.arms] == before
     press(application, pygame.K_n)
     assert all(
-        arm.controller.arm.points != pose for arm, pose in zip(application.central.arms, before)
+        arm.controller.arm.points != pose
+        for arm, pose in zip(application.central.arms, before)
     )
     press(application, pygame.K_8)
     press(application, pygame.K_RIGHTBRACKET)
-    assert [arm.controller.arm.parameters.segment_count for arm in application.central.arms] == [
-        20
-    ] * 7 + [21]
+    assert [
+        arm.controller.arm.parameters.segment_count for arm in application.central.arms
+    ] == [20] * 7 + [21]
     press(application, pygame.K_d)
     assert application.selected_index == 0
     assert all(
-        arm.controller.arm.parameters.segment_count == 20 for arm in application.central.arms
+        arm.controller.arm.parameters.segment_count == 20
+        for arm in application.central.arms
     )
 
 
@@ -188,11 +209,15 @@ def test_place_move_and_delete_objects_while_paused() -> None:
     target = application.controller.target
     position = tuple(round(value) for value in application.camera.project(before[10]))
     press(application, pygame.K_f)
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position)
+    )
     assert application.controller.target == target
     assert application.central.arm(0).contacts
     assert application.environment.objects[-1].kind is ObjectKind.FOOD
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=3, pos=position))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=3, pos=position)
+    )
     application.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(40, 110)))
     application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=3))
     assert application.environment.objects[-1].centre == pytest.approx(
@@ -214,8 +239,12 @@ def test_placement_tool_can_be_cancelled() -> None:
     assert application.placement is not None
     press(application, pygame.K_o)
     assert application.placement is None
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(600, 500)))
-    assert application.controller.target == pytest.approx(application.camera.unproject((600, 500)))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(600, 500))
+    )
+    assert application.controller.target == pytest.approx(
+        application.camera.unproject((600, 500))
+    )
     assert len(application.environment.objects) == 0
 
 
@@ -229,7 +258,8 @@ def test_obstacle_demonstrates_avoidance_and_reaches(make_reaching_application) 
     assert saw_avoidance
     assert application.central.arm(2).controller.status == "Reached"
     assert all(
-        arm.controller.distance <= 2 or arm.grip is not None for arm in application.central.arms
+        arm.controller.distance <= 2 or arm.grip is not None
+        for arm in application.central.arms
     )
 
 
@@ -314,7 +344,9 @@ def test_main_rejects_bad_scenario_before_display(tmp_path: Path, capsys) -> Non
     from octopus_controller.app import main
 
     path = tmp_path / "invalid.json"
-    path.write_text('{"version": 1, "arms": [{"number": 3, "target": {"food": "missing"}}]}')
+    path.write_text(
+        '{"version": 1, "arms": [{"number": 3, "target": {"food": "missing"}}]}'
+    )
     with pytest.raises(SystemExit) as error:
         main([str(path)])
     assert error.value.code == 2
@@ -334,7 +366,9 @@ def test_picker_load_cancel_and_invalid_file(make_reaching_application, tmp_path
     central = application.central
     before = central.simulation_seconds
     application.handle_event(
-        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=LOAD_SCENARIO_BUTTON.center)
+        pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=LOAD_SCENARIO_BUTTON.center
+        )
     )
     assert application.picker is not None
     application.advance(30)
@@ -366,7 +400,9 @@ def test_picker_load_cancel_and_invalid_file(make_reaching_application, tmp_path
 def test_picker_shortcut_and_quit(modifier):
     """Opening the picker cannot also place an obstacle, and Quit stays responsive."""
     application = Application()
-    application.handle_event(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_o, mod=modifier))
+    application.handle_event(
+        pygame.event.Event(pygame.KEYDOWN, key=pygame.K_o, mod=modifier)
+    )
     assert application.picker is not None and application.placement is None
     assert not application.handle_event(pygame.event.Event(pygame.QUIT))
 
@@ -417,7 +453,9 @@ def test_save_current_scene_keeps_live_state_and_restart(tmp_path, paused):
     central = application.central
     central.assign_reach(4, (350, 650))
     application.handle_event(
-        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=SAVE_SCENARIO_BUTTON.center)
+        pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=SAVE_SCENARIO_BUTTON.center
+        )
     )
     assert application.picker.saving
     application.advance(10)
@@ -486,7 +524,9 @@ def test_clear_button_matches_empty_startup_and_forgets_loaded_setup():
     application.load_error = "old error"
     application.save_notice = "old save"
     application.handle_event(
-        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=CLEAR_SCENARIO_BUTTON.center)
+        pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=CLEAR_SCENARIO_BUTTON.center
+        )
     )
     startup = Application()
     assert application.scenario is None
@@ -531,7 +571,9 @@ def test_rename_save_reload_and_clear(tmp_path, paused):
     application.scenario_directory = tmp_path
     central = application.central
     application.handle_event(
-        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=SCENARIO_NAME_BUTTON.center)
+        pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=SCENARIO_NAME_BUTTON.center
+        )
     )
     assert application.name_prompt.text == "Empty scenario"
     application.advance(30)
@@ -544,7 +586,9 @@ def test_rename_save_reload_and_clear(tmp_path, paused):
     press(application, pygame.K_d)
     assert application.scenario_name == "My reef 🐙"
     application.open_scenario(saving=True)
-    application.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="different-filename.json"))
+    application.handle_event(
+        pygame.event.Event(pygame.TEXTINPUT, text="different-filename.json")
+    )
     application.handle_event(
         pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=OPEN_BUTTON.center)
     )
@@ -561,7 +605,9 @@ def test_rename_blank_cancel_and_quit():
 
     application = Application()
     application.handle_event(
-        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=SCENARIO_NAME_BUTTON.center)
+        pygame.event.Event(
+            pygame.MOUSEBUTTONDOWN, button=1, pos=SCENARIO_NAME_BUTTON.center
+        )
     )
     application.handle_event(pygame.event.Event(pygame.TEXTINPUT, text="   "))
     press(application, pygame.K_RETURN)
@@ -580,7 +626,9 @@ def test_hazard_placement_preserves_assignment():
     application = Application()
     target = application.controller.target
     press(application, pygame.K_h)
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(600, 300)))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(600, 300))
+    )
     hazard = application.environment.objects[-1]
     assert hazard.kind is ObjectKind.HAZARD
     assert hazard.centre == pytest.approx(application.camera.unproject((600, 300)))
@@ -610,7 +658,9 @@ def test_history_pauses_filters_scrolls_and_consumes_scene_input():
     assert application.central.simulation_seconds == 0
     application.handle_event(pygame.event.Event(pygame.MOUSEWHEEL, y=1))
     assert application.message_scroll is not None
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=WORLD.center))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=WORLD.center)
+    )
     assert application.controller.target == target
     for button in (HISTORY_ARM, HISTORY_CATEGORY):
         application.handle_event(
@@ -669,13 +719,19 @@ def test_fitted_view_converts_clicks_and_drags_back_to_world_coordinates() -> No
     application = Application(parse_scenario({"version": 1, "body": [1500, -200]}))
     position = (WORLD.centerx + 50, WORLD.centery - 50)
     expected = application.camera.unproject(position)
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position)
+    )
     assert application.controller.target == pytest.approx(expected)
     application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONUP, button=1))
     application.placement = ObjectKind.FOOD
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=position)
+    )
     assert application.environment.objects[0].centre == pytest.approx(expected)
-    application.handle_event(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=3, pos=position))
+    application.handle_event(
+        pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=3, pos=position)
+    )
     assert application.dragging_object
     application.handle_event(pygame.event.Event(pygame.MOUSEMOTION, pos=(-100, 1000)))
     assert application.environment.objects[0].centre == pytest.approx(
@@ -721,9 +777,12 @@ def test_empty_scene_centres_body_on_startup_and_restart():
     """Empty scenes use the same fitted camera without moving model coordinates."""
     application = Application()
     for _ in range(2):
-        assert application.camera.project(application.central.centre) == pytest.approx(WORLD.center)
+        assert application.camera.project(application.central.centre) == pytest.approx(
+            WORLD.center
+        )
         for arm in application.central.arms:
             assert all(
-                WORLD.collidepoint(application.camera.project(p)) for p in arm.controller.arm.points
+                WORLD.collidepoint(application.camera.project(p))
+                for p in arm.controller.arm.points
             )
         application.restart()

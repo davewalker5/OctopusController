@@ -17,7 +17,9 @@ GRASP_SEGMENTS = 2
 CARRY_TOLERANCE = 2.0
 
 
-def grasp_candidate(contacts: tuple[Contact, ...], unavailable: set[int]) -> tuple[int, int] | None:
+def grasp_candidate(
+    contacts: tuple[Contact, ...], unavailable: set[int]
+) -> tuple[int, int] | None:
     """Find a food object touched by enough consecutive segments.
 
     :param contacts: Current local observations, including object type and identity.
@@ -37,7 +39,9 @@ def grasp_candidate(contacts: tuple[Contact, ...], unavailable: set[int]) -> tup
             run = run + 1 if segment == previous + 1 else 1
             if run >= GRASP_SEGMENTS:
                 return identifier, segment
+
             previous = segment
+
     return None
 
 
@@ -64,7 +68,10 @@ class Grip:
         return cls(
             obj.identifier,
             segment,
-            (dx * cos(heading) + dy * sin(heading), -dx * sin(heading) + dy * cos(heading)),
+            (
+                dx * cos(heading) + dy * sin(heading),
+                -dx * sin(heading) + dy * cos(heading),
+            ),
         )
 
     def centre(self, points: list[Point]) -> Point:
@@ -117,7 +124,10 @@ class Grip:
             for obj in objects:
                 if obj.kind is not ObjectKind.OBSTACLE:
                     continue
-                old_distance = hypot(old_centre[0] - obj.centre[0], old_centre[1] - obj.centre[1])
+
+                old_distance = hypot(
+                    old_centre[0] - obj.centre[0], old_centre[1] - obj.centre[1]
+                )
                 minimum = min(radius + obj.radius, old_distance)
 
                 # Padding covers the unsampled motion between each midpoint and
@@ -128,4 +138,5 @@ class Grip:
                     < minimum - 1e-8
                 ):
                     return False
+
         return True

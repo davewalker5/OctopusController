@@ -27,7 +27,9 @@ def closest_point(start: Point, end: Point, point: Point) -> Point:
     length_squared = dx * dx + dy * dy
     fraction = 0.0
     if length_squared > 0:
-        fraction = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / length_squared
+        fraction = (
+            (point[0] - start[0]) * dx + (point[1] - start[1]) * dy
+        ) / length_squared
     # Restrict the projection to the actual segment, not an infinite line.
     fraction = max(0.0, min(1.0, fraction))
     return start[0] + fraction * dx, start[1] + fraction * dy
@@ -46,6 +48,10 @@ def pose_points(base: Point, angles: list[float], length: float) -> list[Point]:
     for angle in angles:
         heading += angle
         points.append(
-            (points[-1][0] + length * cos(heading), points[-1][1] + length * sin(heading))
+            (
+                points[-1][0] + length * cos(heading),
+                points[-1][1] + length * sin(heading),
+            )
         )
+
     return points

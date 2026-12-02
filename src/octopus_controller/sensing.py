@@ -42,9 +42,11 @@ class WorldObject:
         """
         if type(self.identifier) is not int or self.identifier < 1:
             raise ValueError("Object identifier must be a positive integer")
+
         validate_point(self.centre)
         if not isfinite(self.radius) or self.radius <= 0:
             raise ValueError("Object radius must be finite and positive")
+
         if not isinstance(self.kind, ObjectKind):
             raise ValueError("Object kind must be an ObjectKind")
 
@@ -54,6 +56,7 @@ class WorldObject:
             or not 0 < self.severity <= 1
         ):
             raise ValueError("Hazard severity must be in (0, 1]")
+
         if (
             type(self.detection_range) not in (int, float)
             or not isfinite(self.detection_range)
@@ -77,7 +80,9 @@ class Contact:
 
 
 def detect_contacts(
-    points: list[Point], objects: tuple[WorldObject, ...], sensor_radius: float = SENSOR_RADIUS
+    points: list[Point],
+    objects: tuple[WorldObject, ...],
+    sensor_radius: float = SENSOR_RADIUS,
 ) -> tuple[Contact, ...]:
     """Read each segment independently and return only current contacts.
 
@@ -89,6 +94,7 @@ def detect_contacts(
     """
     if not isfinite(sensor_radius) or sensor_radius < 0:
         raise ValueError("Sensor radius must be finite and non-negative")
+
     for point in points:
         validate_point(point)
 
@@ -107,6 +113,7 @@ def detect_contacts(
                 obj.radius + sensor_radius
             ):
                 contacts.append(Contact(index, obj.identifier, obj.kind, closest))
+
     return tuple(contacts)
 
 
@@ -139,7 +146,9 @@ class Environment:
         :return: Newly allocated object ID.
         :raises ValueError: If the object's geometry or kind is invalid.
         """
-        obj = WorldObject(self._next_identifier, centre, kind, radius, severity, detection_range)
+        obj = WorldObject(
+            self._next_identifier, centre, kind, radius, severity, detection_range
+        )
         self._objects[obj.identifier] = obj
         self._next_identifier += 1
         return obj.identifier
@@ -171,6 +180,10 @@ class Environment:
         """
         validate_point(position)
         for obj in reversed(self.objects):
-            if hypot(position[0] - obj.centre[0], position[1] - obj.centre[1]) <= obj.radius:
+            if (
+                hypot(position[0] - obj.centre[0], position[1] - obj.centre[1])
+                <= obj.radius
+            ):
                 return obj.identifier
+
         return None
